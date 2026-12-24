@@ -263,4 +263,4 @@ CNN은 상대 몸통 IoU가 무작위 테마에서 더 좋지만(0.936 vs 0.897)
 문서: [아키텍처](docs/ARCHITECTURE.md) · [규칙](docs/RULES.md) · [수학](docs/MATHEMATICS.md) · [AI 알고리즘](docs/AI_ALGORITHMS.md) · [관측·행동](docs/OBSERVATION_ACTION.md) · [모방학습](docs/IMITATION_LEARNING.md) · [강화학습](docs/REINFORCEMENT_LEARNING.md) · [화면 인식](docs/VISION.md) · [Calibration](docs/CALIBRATION.md) · [실험](docs/EXPERIMENTS.md) · [벤치마크](docs/BENCHMARK.md) · [테스트](docs/TESTING.md)
 
 > [!NOTE]
-> Slither.io 등 외부 게임 서비스와 관계가 없으며, 남이 운영하는 서버에 접속하는 코드는 없습니다. 다른 게임에서의 시험은 직접 실행한 공개 소스 게임(SLITHER.VS, Cobrinha, 모두 MIT)으로만 합니다. 사람과 Apex가 함께 노는 온라인 방은 [`online/`](online/README.md)에 있습니다. 화면 기반 제어는 이 프로젝트의 게임에만 허용됩니다([`docs/REFERENCE_LICENSES.md`](docs/REFERENCE_LICENSES.md)).
+> Slither.io 등 외부 게임 서비스와 관계가 없으며, 봇을 허용하지 않는 서버에 접속하는 코드는 없습니다. 봇끼리 겨루는 공개 경기장 [Schlangen](https://schlangen.timon.ch/)용 봇은 [`arena-bot/`](arena-bot/README.md)에 있습니다. 다른 게임에서의 시험은 직접 실행한 공개 소스 게임(SLITHER.VS, Cobrinha, 모두 MIT)으로만 합니다. 사람과 Apex가 함께 노는 온라인 방은 [`online/`](online/README.md)에 있습니다. 화면 기반 제어는 이 프로젝트의 게임에만 허용됩니다([`docs/REFERENCE_LICENSES.md`](docs/REFERENCE_LICENSES.md)).
