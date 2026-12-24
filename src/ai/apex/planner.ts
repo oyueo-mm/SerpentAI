@@ -40,12 +40,19 @@ export interface ApexParams {
   wKill: number;
   /** Cost of ending next to the wall. */
   wWall: number;
+  /** Bounty (u) for every opponent the plan traps, on top of its remains. */
+  bounty: number;
+  /** Hunting: reward (u) for ending in front of an opponent's head, its length scale (u) and how far ahead (s) to aim. */
+  wHunt: number; huntLen: number; huntLead: number;
+  /** Encirclement: value of the room (up to trapNeed cells) a plan takes away from a nearby opponent, per unit of its worth. */
+  wTrap: number; trapNeed: number;
 }
 
 /** Hand-set starting point of the tuning. */
 export const BASE_APEX: ApexParams = {
   foodTau: 3, wField: 0.25, fieldLen: 120, wFar: 0, farLen: 300, lead: 0, contested: 0.5, margin: 18, wClear: 40, wRisk: 0.5, riskTau: 1.2, hostile: 0.2,
   wBoost: 1, wSpace: 0.6, spaceNeed: 160, spaceGrow: 0, wKill: 0.5, wWall: 20,
+  bounty: 0, wHunt: 0, huntLen: 150, huntLead: 0.6, wTrap: 0, trapNeed: 300,
 };
 /** Selected on seeds 810000–810023 among 14 variants, confirmed on 830000–830047 (docs/EXPERIMENTS.md §Apex). */
 export const DEFAULT_APEX: ApexParams = {
@@ -105,7 +112,7 @@ export class ApexPlanner {
   // node pool
   private cap = 0; private n = 0;
   private nx!: Float64Array; private ny!: Float64Array; private nh!: Float64Array; private nt!: Float64Array;
-  private nscore!: Float64Array; private nfood!: Float64Array; private nclear!: Float64Array; private nrisk!: Float64Array; private nboost!: Float64Array; private nfield!: Float64Array;
+  private nscore!: Float64Array; private nfood!: Float64Array; private nclear!: Float64Array; private nrisk!: Float64Array; private nboost!: Float64Array; private nfield!: Float64Array; private nhunt!: Float64Array;
   private nturn!: Float64Array; private nroot!: Int32Array; private nparent!: Int32Array; private nb!: Uint8Array;
   private eatAt!: Int32Array; private eatN!: Int32Array;
   private eaten = new Int32Array(4096); private eatenLen = 0;
@@ -138,7 +145,7 @@ export class ApexPlanner {
     if (cap > this.cap) {
       this.cap = cap;
       const f = () => new Float64Array(cap), i = () => new Int32Array(cap);
-      this.nx = f(); this.ny = f(); this.nh = f(); this.nt = f(); this.nscore = f(); this.nfood = f(); this.nclear = f(); this.nrisk = f(); this.nboost = f(); this.nfield = f();
+      this.nx = f(); this.ny = f(); this.nh = f(); this.nt = f(); this.nscore = f(); this.nfood = f(); this.nclear = f(); this.nrisk = f(); this.nboost = f(); this.nfield = f(); this.nhunt = f();
       this.nturn = f(); this.nroot = i(); this.nparent = i(); this.nb = new Uint8Array(cap); this.eatAt = i(); this.eatN = i();
     }
   }
@@ -423,9 +430,23 @@ export class ApexPlanner {
     const wall = s.wallDist(x, y);
     const near = P.wField * Math.max(0, this.fieldAt(this.field, lx, ly) - gone), far = P.wFar > 0 ? P.wFar * Math.max(0, this.fieldAt(this.far, lx, ly) - goneFar) : 0;
     const field = (near + far) * this.expFood[step0 + steps] - (wall < 120 ? P.wWall * (1 - wall / 120) : 0);
+    const hunt = P.wHunt > 0 ? P.wHunt * this.huntAt(x, y, t) : 0;
     this.nfield[id] = field;
-    this.nscore[id] = food + field - P.wClear * clear - P.wRisk * (200 + s.length) * risk - P.wBoost * bcost;
+    this.nhunt[id] = hunt;
+    this.nscore[id] = food + field + hunt - P.wClear * clear - P.wRisk * (200 + s.length) * risk - P.wBoost * bcost;
     return id;
+  }
+
+  /** 0 … 1: how close (x, y) at time t is to the spot an opponent is about to pass (best opponent counts). */
+  private huntAt(x: number, y: number, t: number): number {
+    const P = this.params;
+    let best = 1e9;
+    for (const o of this.s.heads) {
+      const k = o.speed * (t + P.huntLead), dx = o.x + Math.cos(o.heading) * k - x, dy = o.y + Math.sin(o.heading) * k - y;
+      const d = dx * dx + dy * dy;
+      if (d < best) best = d;
+    }
+    return best < 1e9 ? Math.exp(-Math.sqrt(best) / P.huntLen) : 0;
   }
 
   /** Free territory (cells, capped) reachable from a leaf before any opponent. */
@@ -454,6 +475,51 @@ export class ApexPlanner {
       }
     }
     return Math.min(need, qt);
+  }
+
+  private wallAt = new Float32Array(0); private wallNo = new Int32Array(0); private wallStamp = 0;
+  /** How much of the nearby opponents' room the plan (plus every body already there) closes off, in units of length. */
+  private trapValue(leaf: number): number {
+    const { s, params: P, N, dist, near, ownBlock, queue, seen } = this;
+    if (P.wTrap <= 0 || !s.heads.length) return 0;
+    if (this.wallAt.length !== N * N) { this.wallAt = new Float32Array(N * N); this.wallNo = new Int32Array(N * N); this.wallStamp = 0; }
+    const { wallAt, wallNo } = this, need = Math.round(P.trapNeed), m = this.samplePlan(leaf), M = N * N;
+    let v = 0;
+    for (const o of s.heads) {
+      if (Math.hypot(o.x - s.x, o.y - s.y) > 360) continue;
+      const c0 = this.cellOf(o.x, o.y);
+      if (c0 < 0) continue;
+      // Cells our body will cover, with the time from which it does.
+      const no = ++this.wallStamp, R = o.r + s.r, k = Math.ceil(R / CELL);
+      for (let i = 0; i < m; i++) {
+        const gx = Math.floor((this.pathX[i] - this.ox) / CELL), gy = Math.floor((this.pathY[i] - this.oy) / CELL);
+        for (let cy = Math.max(0, gy - k); cy <= Math.min(N - 1, gy + k); cy++) for (let cx = Math.max(0, gx - k); cx <= Math.min(N - 1, gx + k); cx++) {
+          const dx = this.ox + (cx + 0.5) * CELL - this.pathX[i], dy = this.oy + (cy + 0.5) * CELL - this.pathY[i], c = cy * N + cx;
+          if (dx * dx + dy * dy < R * R && wallNo[c] !== no) { wallNo[c] = no; wallAt[c] = i * ApexPlanner.ESC_DT; }
+        }
+      }
+      const mark = ++this.seenNo, dt = (CELL * 1.13) / o.speed;
+      let qh = 0, qt = 0, level = 1, t = 0, open = false;
+      queue[qt++] = c0; seen[c0] = mark;
+      while (qh < qt && qt < need && !open) {
+        if (qh === level) { level = qt; t += dt; }
+        const c = queue[qh++], cx = c % N;
+        for (let j = 0; j < 4; j++) {
+          const n = j === 0 ? c - 1 : j === 1 ? c + 1 : j === 2 ? c - N : c + N;
+          if ((j === 0 && cx === 0) || (j === 1 && cx === N - 1) || n < 0 || n >= M) { open = true; break; }
+          if (seen[n] === mark) continue;
+          seen[n] = mark;
+          const q = near[n];
+          if (dist[n] < o.r && q >= 0 && s.owner[q] !== o.id && s.expiry[q] >= t) continue;
+          if (ownBlock[n] || (wallNo[n] === no && wallAt[n] <= t + dt)) continue;
+          if (s.wallDist(this.ox + ((n % N) + 0.5) * CELL, this.oy + (Math.floor(n / N) + 0.5) * CELL) < o.r) continue;
+          queue[qt++] = n;
+        }
+      }
+      const shut = open ? 0 : 1 - Math.min(need, qt) / need;
+      v += (Math.min(900, s.deathDrop * o.length) + P.bounty) * shut * shut;
+    }
+    return P.wTrap * v;
   }
 
   // Escape manoeuvres of nearby opponents: [opponent][manoeuvre] = sampled positions until blocked by existing bodies.
@@ -528,7 +594,7 @@ export class ApexPlanner {
         }
         if (!blocked) open++;
       }
-      const f1 = open / TURNS.length, drop = Math.min(900, s.deathDrop * e.o.length);
+      const f1 = open / TURNS.length, drop = Math.min(900, s.deathDrop * e.o.length) + this.params.bounty;
       v += drop * (open === 0 ? 1 : 0.3 * (e.free - f1));
     }
     return this.params.wKill * v;
@@ -627,11 +693,11 @@ export class ApexPlanner {
     for (const leaf of beam) {
       const c = cands[this.nroot[leaf]];
       const room = this.territory(leaf, need) / need;
-      const space = P.wSpace * (200 + s.length) * (1 - room) * (1 - room), kill = this.killValue(leaf);
+      const space = P.wSpace * (200 + s.length) * (1 - room) * (1 - room), kill = this.killValue(leaf) + this.trapValue(leaf);
       const total = this.nscore[leaf] - space + kill;
       if (reached && (c.dead || total > c.total)) {
         Object.assign(c, { dead: false, pruned: false, total, food: this.nfood[leaf], field: this.nfield[leaf], clearance: P.wClear * this.nclear[leaf],
-          risk: P.wRisk * (200 + s.length) * this.nrisk[leaf], boostCost: P.wBoost * this.nboost[leaf], space, kill, leaf });
+          risk: P.wRisk * (200 + s.length) * this.nrisk[leaf], boostCost: P.wBoost * this.nboost[leaf], space, kill: kill + this.nhunt[leaf], leaf });
       }
     }
     for (const c of cands) {

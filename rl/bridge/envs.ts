@@ -46,6 +46,10 @@ export interface EnvConfig {
   /** Std of Gaussian noise added to observation features 6.. (condition C); 0 = exact. */
   obsNoise?: number;
   reward?: Partial<RewardConfig>;
+  /** Policies that are not in the registry (league opponents), by the id used in the opponent list. */
+  custom?: Record<string, () => Policy>;
+  /** Starting body length (u) of the opponents' first life. */
+  opponentLength?: number;
   /** Rule overrides (transfer experiments; default rules-v1). */
   rules?: Partial<RulesConfig>;
 }
@@ -150,10 +154,16 @@ export class LearnerEnv {
     const agents: AgentSpec[] = [{ policy: 'human', label: 'learner', skin: 0 }, ...opponents.map((p, i) => ({ policy: p, label: `${p}-${i}`, skin: i + 1 }))];
     // 'obstacle' is not a registry id: build the match with placeholders and swap the policies in.
     this.match = new Match({
-      seed: this.seed, agents: agents.map((a) => (a.policy === 'obstacle' ? { ...a, policy: 'random' } : a)),
+      seed: this.seed, agents: agents.map((a) => (a.policy === 'obstacle' || c.custom?.[a.policy] ? { ...a, policy: 'random' } : a)),
       rules: { foodTarget: 1200, ...c.rules, ...(c.foodTarget !== undefined ? { foodTarget: c.foodTarget } : {}) }, decisionInterval: this.decisionInterval, actionDelay: c.actionDelay ?? 0, respawn: true, respawnDelay: 2,
     }, this.models);
     agents.forEach((a, i) => {
+      const own = c.custom?.[a.policy];
+      if (own) this.match.agents[i].policy = own();
+      if (i > 0 && c.opponentLength) {
+        const s = this.match.world.snakes[i];
+        this.match.world.respawn(i, { length: c.opponentLength, x: s.x, y: s.y, heading: s.heading });
+      }
       if (a.policy === 'obstacle') {
         this.match.agents[i].policy = new ObstaclePolicy();
         const s = this.match.world.snakes[i];
