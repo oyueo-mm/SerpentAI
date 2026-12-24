@@ -10,7 +10,7 @@ describe('online arena', () => {
     a.join(ws, 'me', 'classic', false);
     for (let i = 0; i < 100; i++) a.step();
     const known = new Map<number, unknown>();
-    for (const m of ws.got) { for (const id of m.gone ?? []) known.delete(id); for (const f of m.foods) known.set(f[5], f); }
+    for (const m of ws.got) { for (const id of m.gone ?? []) known.delete(id); for (const f of m.foods ?? []) known.set(f[5], f); }
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const room = (a as any).room, ids = [...(a as any).foodIds.values()];
     expect(known.size).toBe(room.foods.length);
