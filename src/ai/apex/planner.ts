@@ -356,10 +356,10 @@ export class ApexPlanner {
     for (let w = 0, pw = parent * words; w < words; w++) bits[bw + w] = bits[pw + w];
     const step0 = Math.round(t / DT), fNext = this.fNext, fx = s.fx, fy = s.fy, fr = s.fr;
     const safe = s.r + P.margin + CELL * 0.75;
-    const om = turn * s.turnRate, steps = Math.round(dur / DT);
+    const om0 = turn * s.turnRate, steps = Math.round(dur / DT);
     for (let i = 0; i < steps; i++) {
       const b = boost && bcost < s.boostBudget;
-      const v = b ? s.boost : s.cruise;
+      const v = b ? s.boost : s.cruise, om = b ? om0 * s.boostTurn : om0;
       const hm = h + om * DT * 0.5, k = v * DT;
       const px = x, py = y;
       x += Math.cos(hm) * k; y += Math.sin(hm) * k; h += om * DT; t += DT;
@@ -449,7 +449,7 @@ export class ApexPlanner {
     this.escapes = [];
     for (const o of s.heads) {
       if (Math.hypot(o.x - s.x, o.y - s.y) > 320) continue;
-      const paths: Float64Array[] = [];
+      const paths: Float64Array[] = [], headR = o.headR ?? o.r;
       const M = 16;
       for (const q of TURNS) {
         let x = o.x, y = o.y, h = o.heading, ok = true;
@@ -459,11 +459,11 @@ export class ApexPlanner {
           if (i < 9) h += q * o.turnRate * ApexPlanner.ESC_DT;
           x += Math.cos(h) * o.speed * ApexPlanner.ESC_DT; y += Math.sin(h) * o.speed * ApexPlanner.ESC_DT;
           p[2 * i] = x; p[2 * i + 1] = y;
-          if (s.wallDist(x, y) < o.r) ok = false;
+          if (s.wallDist(x, y) < headR) ok = false;
           for (let k = 0; ok && k < s.nSeg; k++) {
             if (s.owner[k] === o.id || s.expiry[k] < t) continue;
             const mx = s.ax[k] - x, my = s.ay[k] - y;
-            if (mx * mx + my * my < 6400 && this.segDist(k, x, y) < o.r) ok = false;
+            if (mx * mx + my * my < 6400 && this.segDist(k, x, y) < headR) ok = false;
           }
         }
         if (ok) paths.push(p);
@@ -481,11 +481,11 @@ export class ApexPlanner {
     let m = 0, x = this.nx[0], y = this.ny[0], h = this.nh[0], spent = this.nboost[0];
     for (; m < this.preX.length; m++) { this.pathX[m] = this.preX[m]; this.pathY[m] = this.preY[m]; }
     for (let i = chain.length - 1; i >= 0; i--) {
-      const p = chain[i], om = this.nturn[p] * s.turnRate, steps = Math.round((this.nt[p] - this.nt[this.nparent[p]]) / dt);
+      const p = chain[i], om0 = this.nturn[p] * s.turnRate, steps = Math.round((this.nt[p] - this.nt[this.nparent[p]]) / dt);
       for (let j = 0; j < steps && m < 64; j++) {
         const b = this.nb[p] === 1 && spent < s.boostBudget;
         if (b) spent += s.boostCost * dt;
-        const hm = h + om * dt * 0.5, k = (b ? s.boost : s.cruise) * dt;
+        const om = b ? om0 * s.boostTurn : om0, hm = h + om * dt * 0.5, k = (b ? s.boost : s.cruise) * dt;
         x += Math.cos(hm) * k; y += Math.sin(hm) * k; h += om * dt;
         this.pathX[m] = x; this.pathY[m++] = y;
       }
@@ -501,7 +501,7 @@ export class ApexPlanner {
     let v = 0;
     for (const e of this.escapes) {
       let open = 0;
-      const lim = (e.o.r + s.r) * (e.o.r + s.r);
+      const lim = (e.o.hitR ?? e.o.r + s.r) ** 2;
       for (const p of e.paths) {
         let blocked = false;
         for (let i = 0; i < p.length / 2 && !blocked; i++) {
@@ -527,9 +527,9 @@ export class ApexPlanner {
     let x = s.x, y = s.y, h = s.heading, t = 0, spent = 0;
     this.preX = [x]; this.preY = [y];
     for (const c of cmds) {
-      const steps = Math.max(1, Math.round(c.seconds / T)), dt = c.seconds / steps, om = c.turn * s.turnRate;
+      const steps = Math.max(1, Math.round(c.seconds / T)), dt = c.seconds / steps, om0 = c.turn * s.turnRate;
       for (let i = 0; i < steps; i++) {
-        const b = c.boost && spent < s.boostBudget, hm = h + om * dt * 0.5, k = (b ? s.boost : s.cruise) * dt;
+        const b = c.boost && spent < s.boostBudget, om = b ? om0 * s.boostTurn : om0, hm = h + om * dt * 0.5, k = (b ? s.boost : s.cruise) * dt;
         if (b) spent += s.boostCost * dt;
         x += Math.cos(hm) * k; y += Math.sin(hm) * k; h += om * dt; t += dt;
         if (t >= this.preX.length * ApexPlanner.ESC_DT - 1e-9) { this.preX.push(x); this.preY.push(y); }

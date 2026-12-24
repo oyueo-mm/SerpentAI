@@ -9,8 +9,11 @@ export interface SceneHead {
   /** Current turn rate (rad/s, + = clockwise on screen). */
   omega: number;
   speed: number; boostSpeed: number; turnRate: number;
+  /** Half-width of the body this head leaves behind. */
   r: number;
   length: number;
+  /** Games whose head and body differ in size: head radius, and head-to-our-centreline distance at which it dies (default r, r + own r). */
+  headR?: number; hitR?: number;
 }
 
 export type Arena = { kind: 'square'; size: number } | { kind: 'circle'; x: number; y: number; r: number };
@@ -22,6 +25,8 @@ export class Scene {
   cruise = 0; boost = 0;
   /** Maximum turn rate (rad/s). */
   turnRate = 0;
+  /** Turn rate multiplier while boosting. */
+  boostTurn = 1;
   canBoost = false;
   /** Length lost per second of boost, and how much can be spent before boost cuts out. */
   boostCost = 0; boostBudget = 0;
