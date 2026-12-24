@@ -5,8 +5,8 @@ import { SENSING_DEFAULT } from '../observation/sensors';
 import { environment } from './environments';
 import { NO_DEBUG, type DebugFlags } from '../render/renderer';
 
-export type Mode = 'play' | 'watch' | 'tournament' | 'lab' | 'vision' | 'calibration';
-export const MODES: Mode[] = ['play', 'watch', 'tournament', 'lab', 'vision', 'calibration'];
+export type Mode = 'play' | 'watch' | 'evolution' | 'tournament' | 'lab' | 'vision' | 'calibration';
+export const MODES: Mode[] = ['play', 'watch', 'evolution', 'tournament', 'lab', 'vision', 'calibration'];
 
 export interface ArenaSettings {
   seed: number;

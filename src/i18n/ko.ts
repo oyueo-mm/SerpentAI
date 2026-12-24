@@ -12,8 +12,9 @@ export const ko = {
   modes: {
     play: '직접 플레이',
     watch: 'AI 관전',
+    evolution: '진화 연구소',
     tournament: '토너먼트',
-    lab: '강화학습 실험실',
+    lab: '강화학습',
     vision: '화면 인식',
     calibration: 'Calibration',
   },

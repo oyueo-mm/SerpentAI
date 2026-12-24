@@ -12,16 +12,24 @@ export const FITNESS: Record<Role, (e: EpisodeInfo) => number> = {
   hunter: (e) => e.kills,
 };
 
-/** Untrained starting points: today's Apex, and the same planner told to chase and cut off heads. */
+/** Every role starts from today's Apex: eight hand-made hunting variants did not kill more than it (docs/EXPERIMENTS.md). */
 export const SEED_ROLES: Record<Role, ApexParams> = {
   survivor: DEFAULT_APEX, scorer: DEFAULT_APEX,
-  hunter: { ...DEFAULT_APEX, bounty: 150, wHunt: 80, wKill: 2 },
+  hunter: DEFAULT_APEX,
 };
 
 /** League opponents think with a smaller beam, so that a room full of them stays affordable. */
 export const LITE_BUDGET: ApexBudget = { beam: 10, leaves: 5, segments: [0.2, 0.3, 0.3, 0.4, 0.5] };
 
-export type League = Record<Role, ApexParams>;
+/** Weights, plus the search budget when it differs from the default. */
+export type Genome = ApexParams & { budget?: ApexBudget };
+export type League = Record<Role, Genome>;
+/** Where each role is trained: hunters where there is something to hunt. */
+export const TRAINING: Record<Role, { envs: string[]; seconds: number }> = {
+  survivor: { envs: ['pack', 'duel', 'cage', 'famine', 'giants', 'lag', 'physics'], seconds: 90 },
+  scorer: { envs: ['mixed', 'pack', 'cage', 'famine', 'giants', 'lag', 'physics'], seconds: 90 },
+  hunter: { envs: ['swarm', 'mixed', 'cage', 'famine', 'giants'], seconds: 60 },
+};
 type Env = Pick<EnvConfig, 'opponents' | 'rules' | 'foodTarget' | 'actionDelay' | 'opponentLength'>;
 const n = (id: string, k: number) => new Array<string>(k).fill(id);
 
@@ -29,6 +37,8 @@ const n = (id: string, k: number) => new Array<string>(k).fill(id);
 export const GAUNTLET: Record<string, Env> = {
   /** Ordinary mixed room (reference). */
   mixed: { opponents: ['greedy', 'greedy', 'survival', 'survival', 'aggressive', 'aggressive', 'potential', 'potential', 'hybrid', 'hybrid', 'mpc-lite'] },
+  /** Many weak snakes: plenty of kills to be had. */
+  swarm: { opponents: [...n('greedy', 6), ...n('random', 6), ...n('aggressive', 4)], rules: { worldSize: 2600 }, foodTarget: 1600 },
   /** A pack of hunters in the normal arena. */
   pack: { opponents: [...n('@hunter', 5), ...n('aggressive', 3)] },
   /** One hunter, one small ring. */

@@ -29,21 +29,25 @@ def hero() -> str:
             f'<linearGradient id="s{i}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="{c1}"/><stop offset="1" stop-color="{c2}"/></linearGradient>'
             f'<path id="p{i}" d="{path}" pathLength="100" fill="none" stroke="url(#s{i})" stroke-width="{width}" stroke-linecap="round" stroke-dasharray="{body} {100 - body}">'
             f'<animate attributeName="stroke-dashoffset" from="{body}" to="{body - 100}" dur="{dur}s" repeatCount="indefinite"/></path>'
+            f'<path d="{path}" pathLength="100" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="{width * .26:.1f}" stroke-linecap="round" stroke-dasharray="{body} {100 - body}">'
+            f'<animate attributeName="stroke-dashoffset" from="{body}" to="{body - 100}" dur="{dur}s" repeatCount="indefinite"/></path>'
             f'<g><circle cx="{width * .08:.1f}" cy="{-width * .24:.1f}" r="{width * .17:.1f}" fill="#fff"/><circle cx="{width * .08:.1f}" cy="{width * .24:.1f}" r="{width * .17:.1f}" fill="#fff"/>'
             f'<circle cx="{width * .15:.1f}" cy="{-width * .24:.1f}" r="{width * .08:.1f}" fill="#0b1220"/><circle cx="{width * .15:.1f}" cy="{width * .24:.1f}" r="{width * .08:.1f}" fill="#0b1220"/>'
             f'<animateMotion dur="{dur}s" repeatCount="indefinite" rotate="auto" path="{path}"/></g>')
 
     s1 = snake("M790 210C790 90 940 60 1010 140S1120 330 1200 260S1220 60 1110 80S960 250 900 330S790 330 790 210Z", "#34d399", "#22d3ee", 30, 46, 16, 1)
-    s2 = snake("M700 60C860 10 1120 10 1220 60S1260 380 1130 385S760 400 700 340S600 100 700 60Z", "#a78bfa", "#f472b6", 20, 20, 21, 2)
+    s2 = snake("M700 60C860 10 1120 10 1220 60S1260 380 1130 385S760 400 700 340S600 100 700 60Z", "#a78bfa", "#f472b6", 22, 22, 21, 2)
+    s3 = snake("M640 330C700 250 860 180 960 220S1130 200 1240 120S1290 330 1160 300S860 400 760 390S590 400 640 330Z", "#fbbf24", "#fb7185", 16, 16, 18, 3)
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 420" role="img" aria-label="SerpentAI — 지렁이 게임 AI 연구실">
 <defs><clipPath id="c"><rect width="1280" height="420" rx="24"/></clipPath>
 <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0b1220"/><stop offset="1" stop-color="#0f1b33"/></linearGradient>
 <linearGradient id="t" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#34d399"/><stop offset=".55" stop-color="#22d3ee"/><stop offset="1" stop-color="#60a5fa"/></linearGradient>
-<linearGradient id="shade" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#0b1220" stop-opacity=".95"/><stop offset=".5" stop-color="#0b1220" stop-opacity=".75"/><stop offset=".68" stop-color="#0b1220" stop-opacity="0"/></linearGradient></defs>
-<g clip-path="url(#c)"><rect width="1280" height="420" fill="url(#bg)"/><g stroke="#1b2947" stroke-width="1">{grid}</g>{food}{s2}{s1}<rect width="1280" height="420" fill="url(#shade)"/>
+<linearGradient id="shade" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#0b1220" stop-opacity=".95"/><stop offset=".5" stop-color="#0b1220" stop-opacity=".75"/><stop offset=".68" stop-color="#0b1220" stop-opacity="0"/></linearGradient>
+<filter id="glow" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="9" result="b"/><feComponentTransfer in="b" result="g"><feFuncA type="linear" slope=".55"/></feComponentTransfer><feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<g clip-path="url(#c)"><rect width="1280" height="420" fill="url(#bg)"/><g stroke="#1b2947" stroke-width="1">{grid}</g>{food}<g filter="url(#glow)">{s3}{s2}{s1}</g><rect width="1280" height="420" fill="url(#shade)"/>
 <g font-family="{FONT}"><text x="72" y="190" font-size="92" font-weight="800" fill="url(#t)" letter-spacing="-3">SerpentAI</text>
 <text x="76" y="246" font-size="28" font-weight="600" fill="#e2e8f0">지렁이 게임 AI 연구실</text>
-<text x="76" y="290" font-size="19" fill="#94a3b8">탐색 · 모방학습 · 강화학습 · 화면 인식이 한 경기장에서 겨룹니다</text></g></g></svg>'''
+<text x="76" y="290" font-size="19" fill="#94a3b8">스스로 진화하는 AI와, 아홉 개의 경기장에서 겨뤄 보세요</text></g></g></svg>'''
 
 
 def results(dark: bool) -> str:

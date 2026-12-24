@@ -9,6 +9,7 @@ import { MODES, type Mode } from './settings';
 
 // Analysis pages load on demand so the game starts with a smaller bundle.
 const TournamentView = lazy(() => import('./TournamentView').then((m) => ({ default: m.TournamentView })));
+const EvolutionView = lazy(() => import('./EvolutionView').then((m) => ({ default: m.EvolutionView })));
 const LabView = lazy(() => import('./LabView').then((m) => ({ default: m.LabView })));
 const VisionView = lazy(() => import('./VisionView').then((m) => ({ default: m.VisionView })));
 const CalibrationView = lazy(() => import('./CalibrationView').then((m) => ({ default: m.CalibrationView })));
@@ -69,6 +70,7 @@ export function App() {
             ))}
             <Suspense fallback={<div className="p-6 text-sm text-slate-400">{t.common.loading}</div>}>
               {mode === 'tournament' && <TournamentView models={models} />}
+              {mode === 'evolution' && <EvolutionView models={models} />}
               {mode === 'lab' && <LabView models={models} />}
               {mode === 'vision' && <VisionView />}
               {mode === 'calibration' && <CalibrationView />}

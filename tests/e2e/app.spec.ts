@@ -108,7 +108,7 @@ test('save → load restores the match', async ({ page, isMobile }, info) => {
 
 test('analysis pages load without errors', async ({ page }) => {
   const errors = trackErrors(page);
-  for (const mode of ['tournament', 'lab', 'vision', 'calibration']) {
+  for (const mode of ['evolution', 'tournament', 'lab', 'vision', 'calibration']) {
     await page.goto(`./#${mode}`);
     await expect(page.getByRole('heading', { level: 2 })).toBeVisible();
     await page.waitForTimeout(500);
@@ -119,6 +119,8 @@ test('analysis pages load without errors', async ({ page }) => {
 test('analysis pages render the shipped result data (no "missing data" placeholders)', async ({ page }) => {
   await page.goto('./#tournament');
   await expect(page.getByTestId('tournament-summary')).toBeVisible();
+  await page.goto('./#evolution');
+  await expect(page.getByTestId('role-hunter')).toBeVisible();
   await page.goto('./#calibration');
   await expect(page.getByTestId('s2v-survival')).toBeVisible();
   for (const mode of ['lab', 'vision', 'calibration']) {

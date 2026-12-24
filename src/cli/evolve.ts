@@ -6,16 +6,16 @@ import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { LearnerEnv, type EpisodeInfo } from '../../rl/bridge/envs';
 import { ApexPolicy } from '../ai/apex';
-import { DEFAULT_APEX, type ApexBudget, type ApexParams } from '../ai/apex/planner';
+import { DEFAULT_APEX, DEFAULT_BUDGET, type ApexParams } from '../ai/apex/planner';
 import { createPolicy } from '../ai/registry';
 import { Rng } from '../sim/rng';
 import { meanCI, wilson } from '../sim/stats';
-import { FITNESS, GAUNTLET, ROLES, SEED_ROLES, gauntletConfig, type League, type Role } from './gauntlet';
+import { FITNESS, GAUNTLET, ROLES, SEED_ROLES, TRAINING, gauntletConfig, type Genome, type League, type Role } from './gauntlet';
 import { loadModelDir } from './models';
 
-interface Job { key: number; env: string; seed: number; steps: number; league: League; params?: ApexParams & { budget?: ApexBudget }; policy?: string }
+interface Job { key: number; env: string; seed: number; steps: number; league: League; params?: Genome; policy?: string }
 interface Done { key: number; env: string; seed: number; info: EpisodeInfo }
-interface Step { role: Role; gen: number; accepted: boolean; gain: number; lo: number; games: number; params?: ApexParams }
+interface Step { role: Role; gen: number; accepted: boolean; gain: number; lo: number; games: number; params?: Genome }
 interface State { seed: number; gen: number; league: League; past: League[]; sigma: Record<Role, number>; log: Step[] }
 
 function arg(name: string, def?: string): string | undefined {
@@ -48,8 +48,11 @@ const KEYS = Object.keys(DEFAULT_APEX) as (keyof ApexParams)[];
 /** Weights that start at zero need an absolute scale before a multiplicative mutation can move them. */
 const WAKE: Partial<ApexParams> = { bounty: 60, wHunt: 20, wFar: 0.05, lead: 10, spaceGrow: 0.3, wTrap: 0.4 };
 
+/** Search widths a mutation may pick. */
+const BUDGETS = [{ beam: 36, leaves: 14 }, { beam: 48, leaves: 48 }, { beam: 60, leaves: 24 }];
+
 /** Changes a few weights by a random factor; now and then switches a term on or off, or crosses in another champion. */
-function mutate(p: ApexParams, sigma: number, rng: Rng, others: ApexParams[]): ApexParams {
+function mutate(p: Genome, sigma: number, rng: Rng, others: Genome[]): Genome {
   const q = { ...p };
   if (others.length && rng.next() < 0.2) { const o = others[Math.floor(rng.next() * others.length)]; for (const k of KEYS) if (rng.next() < 0.3) q[k] = o[k]; }
   for (const k of KEYS) {
@@ -57,6 +60,7 @@ function mutate(p: ApexParams, sigma: number, rng: Rng, others: ApexParams[]): A
     if (q[k] === 0) { if (rng.next() < 0.4) q[k] = WAKE[k] ?? 0; } else if (k in WAKE && rng.next() < 0.08) q[k] = 0;
     else q[k] *= Math.exp(sigma * rng.normal());
   }
+  if (rng.next() < 0.2) q.budget = { ...DEFAULT_BUDGET, ...BUDGETS[Math.floor(rng.next() * BUDGETS.length)] };
   q.contested = Math.min(1, q.contested); q.hostile = Math.min(0.9, q.hostile); q.margin = Math.min(40, q.margin);
   q.fieldLen = Math.max(20, q.fieldLen); q.farLen = Math.max(40, q.farLen); q.foodTau = Math.max(0.3, q.foodTau); q.riskTau = Math.max(0.2, q.riskTau);
   return q;
@@ -69,12 +73,12 @@ function paired(res: Done[], role: Role, a: number, b: number) {
 }
 
 async function evolve(pool: Pool): Promise<void> {
-  const out = arg('out', 'league.json')!, until = Date.now() + Number(arg('minutes', '30')) * 60e3, steps = Math.round(Number(arg('seconds', '120')) * 10);
+  const out = arg('out', 'league.json')!, until = Date.now() + Number(arg('minutes', '30')) * 60e3;
   const st: State = existsSync(out) ? JSON.parse(readFileSync(out, 'utf8')) as State
     : { seed: Number(arg('seed', '3000000')), gen: 0, league: { ...SEED_ROLES }, past: [], sigma: { survivor: 0.35, scorer: 0.35, hunter: 0.35 }, log: [] };
-  const envs = (arg('envs') ?? Object.keys(GAUNTLET).join(',')).split(','), pop = Number(arg('pop', '10')), roles = (arg('roles') ?? ROLES.join(',')).split(',') as Role[];
+  const pop = Number(arg('pop', '10')), roles = (arg('roles') ?? ROLES.join(',')).split(',') as Role[];
   while (Date.now() < until) {
-    const rng = Rng.derive(st.seed, 1000 + st.gen), role = roles[st.gen % roles.length], champ = st.league[role];
+    const rng = Rng.derive(st.seed, 1000 + st.gen), role = roles[st.gen % roles.length], { envs, seconds } = TRAINING[role], steps = seconds * 10, champ = st.league[role];
     // Opponents: usually the current champions, sometimes an earlier league so that old weaknesses stay covered.
     const rivals = st.past.length && rng.next() < 0.3 ? st.past[Math.floor(rng.next() * st.past.length)] : st.league;
     let seed = st.seed + st.gen * 1000, games = 0;
@@ -92,7 +96,17 @@ async function evolve(pool: Pool): Promise<void> {
       alive = [0, ...alive.filter((k) => k > 0).sort((a, b) => paired(res, role, b, 0).mean - paired(res, role, a, 0).mean).slice(0, keep)];
     }
     let g = paired(res, role, alive[1], 0), ok = false;
-    if (g.mean > 0) { res = await play(alive, 6); g = paired(res, role, alive[1], 0); ok = g.lo > 0; }
+    if (g.mean > 0) {
+      // Up to three batches; stops early once the answer is clear. The wider interval pays for looking more than once.
+      res = [];
+      for (let k = 0; k < 3; k++) {
+        res = res.concat(await play(alive, role === 'hunter' ? 8 : 5));
+        g = paired(res, role, alive[1], 0);
+        const half = ((g.hi - g.lo) / 2) * 1.2;
+        ok = g.mean - half > 0;
+        if (ok || g.mean + half * 0.5 < 0.5 * half) break;
+      }
+    }
     if (ok) { st.past.push(structuredClone(st.league)); st.league[role] = cands[alive[1]]; }
     st.sigma[role] = Math.min(0.6, Math.max(0.12, st.sigma[role] * (ok ? 1.2 : 0.95)));
     st.log.push({ role, gen: st.gen, accepted: ok, gain: g.mean, lo: g.lo, games, params: ok ? st.league[role] : undefined });
@@ -105,7 +119,7 @@ async function evolve(pool: Pool): Promise<void> {
 async function evaluate(pool: Pool): Promise<void> {
   const file = arg('league'), n = Number(arg('episodes', '16')), seed = Number(arg('seed', '7000000')), steps = Math.round(Number(arg('seconds', '120')) * 10);
   const base = file ? (JSON.parse(readFileSync(file, 'utf8')) as State).league : { ...SEED_ROLES }, league = Object.fromEntries(ROLES.map((r) => [r, { ...DEFAULT_APEX, ...base[r] }])) as League, envs = (arg('envs') ?? Object.keys(GAUNTLET).join(',')).split(',');
-  const tries = arg('params') ? JSON.parse(readFileSync(arg('params')!, 'utf8')) as Record<string, Partial<ApexParams> & { budget?: ApexBudget }> : {};
+  const tries = arg('params') ? JSON.parse(readFileSync(arg('params')!, 'utf8')) as Record<string, Partial<Genome>> : {};
   // Names: a variant of --params (changes to the hunter seed), a role of the league, `seed-<role>` (before evolution), or any registered policy.
   const who = arg('policies', 'apex,survivor,scorer,hunter,mpc')!.split(',');
   const spec = (p: string) => p in tries ? { params: { ...SEED_ROLES.hunter, ...tries[p] } } : p in league ? { params: league[p as Role] } : p.startsWith('seed-') ? { params: SEED_ROLES[p.slice(5) as Role] } : { policy: p };
@@ -124,7 +138,15 @@ async function evaluate(pool: Pool): Promise<void> {
   if (arg('out')) writeFileSync(arg('out')!, JSON.stringify({ seeds: [seed, seed + n - 1], seconds: steps / 10, league, rows }, null, 1));
 }
 
-if (isMainThread) {
+/** Publishes the lineage and an evaluation report for the web page (public/data/evolution.json). */
+function publish(): void {
+  const st = JSON.parse(readFileSync(arg('league')!, 'utf8')) as State, ev = JSON.parse(readFileSync(arg('report')!, 'utf8')) as { seeds: number[]; seconds: number; rows: Record<string, unknown>[] };
+  const round = (_k: string, v: unknown) => (typeof v === 'number' ? Number(v.toFixed(4)) : v);
+  writeFileSync(arg('out', 'public/data/evolution.json')!, JSON.stringify({ seeds: ev.seeds, seconds: ev.seconds, log: st.log.map(({ params: _p, ...s }) => s), rows: ev.rows.map(({ runs: _r, ...r }) => r) }, round));
+}
+
+if (isMainThread && process.argv[2] === 'export') publish();
+else if (isMainThread) {
   const pool = new Pool();
   await (process.argv[2] === 'evolve' ? evolve(pool) : evaluate(pool));
   pool.close();
