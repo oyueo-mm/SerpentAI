@@ -1,4 +1,6 @@
 import { HEURISTIC_IDS, createHeuristic } from './heuristics';
+import { ApexPolicy } from './apex';
+import { BASE_APEX } from './apex/planner';
 import { DEFAULT_MPC, MpcPolicy } from './mpc';
 import { MlpPolicy, type MlpModel } from '../policy/mlp';
 import type { Policy } from './types';
@@ -6,7 +8,7 @@ import type { Policy } from './types';
 export type ModelStore = Map<string, MlpModel>;
 
 /** Built-in (non-learned) policy ids, in display order. */
-export const BUILTIN_POLICIES = [...HEURISTIC_IDS, 'mpc', 'mpc-lite'] as const;
+export const BUILTIN_POLICIES = [...HEURISTIC_IDS, 'mpc', 'mpc-lite', 'apex'] as const;
 export type BuiltinPolicyId = (typeof BUILTIN_POLICIES)[number];
 
 export function isBuiltin(id: string): id is BuiltinPolicyId {
@@ -21,6 +23,9 @@ export function createPolicy(id: string, models: ModelStore): Policy {
   if ((HEURISTIC_IDS as readonly string[]).includes(id)) return createHeuristic(id as (typeof HEURISTIC_IDS)[number]);
   if (id === 'mpc') return new MpcPolicy(DEFAULT_MPC, 'mpc');
   if (id === 'mpc-lite') return new MpcPolicy({ ...DEFAULT_MPC, depth: 1, horizon: 1.0 }, 'mpc-lite');
+  if (id === 'apex') return new ApexPolicy();
+  // Hand-set weights before tuning, kept as a fixed sparring partner.
+  if (id === 'apex-base') return new ApexPolicy(BASE_APEX, 'apex-base');
   const m = models.get(id);
   if (!m) throw new Error(`unknown policy or missing model: ${id}`);
   return new MlpPolicy(m);

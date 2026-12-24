@@ -83,7 +83,7 @@ results.engineByLength = byLength;
 {
   const w = populated(15, 600, 3);
   for (let t = 0; t < 60; t++) w.step([]);
-  const ids = ['random', 'greedy', 'survival', 'aggressive', 'potential', 'hybrid', 'mpc-lite', 'mpc'];
+  const ids = ['random', 'greedy', 'survival', 'aggressive', 'potential', 'hybrid', 'mpc-lite', 'mpc', 'apex'];
   const decisions: { policy: string; decideMs: number }[] = [];
   for (const id of ids) {
     const p = createPolicy(id, new Map());

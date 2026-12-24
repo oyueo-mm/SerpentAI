@@ -38,6 +38,7 @@ export const DEFAULT_MPC: MpcConfig = {
 function terminalValue(world: World, x: number, y: number, pellets: Pellet[]): number {
   let v = 0;
   for (const p of pellets) {
+    if (Math.abs(p.x - x) >= 160 || Math.abs(p.y - y) >= 160) continue; // cheap reject, same result
     const d = Math.hypot(p.x - x, p.y - y);
     if (d < 160) v += p.value / (1 + d / 40);
   }

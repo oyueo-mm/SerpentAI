@@ -1,7 +1,7 @@
 import { closestApproachSq, distPointSegSq, integrateArc, wrapAngle } from '../geometry/geom';
 import { PointGrid, SegmentGrid } from '../geometry/grid';
 import { BodyPath } from './body';
-import { RULES_VERSION, makeRules, pelletRadius, radiusFor, substepsPerTick, type RulesConfig } from './config';
+import { RULES_VERSION, makeRules, pelletRadius, radiusFor, speedFor, substepsPerTick, turnRateFor, type RulesConfig } from './config';
 import { Rng } from './rng';
 
 export type DeathCause = 'wall' | 'body' | 'headon';
@@ -225,7 +225,7 @@ export class World {
     s.alive = true;
     s.boosting = false;
     s.omega = 0;
-    s.speed = this.rules.baseSpeed;
+    s.speed = speedFor(this.rules, L, false);
     s.dropAcc = 0;
     s.spawnTick = this.tick;
     s.deathTick = -1;
@@ -302,12 +302,13 @@ export class World {
       if (!s.alive) { omegas.push(0); continue; }
       const c = controls[s.id];
       let w = 0;
+      const wMax = turnRateFor(R, s.length);
       if (c?.targetHeading !== undefined && Number.isFinite(c.targetHeading)) {
         w = wrapAngle(c.targetHeading - s.heading) / this.dt;
       } else if (c?.turn !== undefined && Number.isFinite(c.turn)) {
-        w = Math.max(-1, Math.min(1, c.turn)) * R.maxTurnRate;
+        w = Math.max(-1, Math.min(1, c.turn)) * wMax;
       }
-      w = Math.max(-R.maxTurnRate, Math.min(R.maxTurnRate, w));
+      w = Math.max(-wMax, Math.min(wMax, w));
       s.omega = w;
       omegas.push(w);
     }
@@ -322,7 +323,7 @@ export class World {
         const wantBoost = controls[s.id]?.boost === true;
         const boost = wantBoost && s.length > R.boostMinLength;
         s.boosting = boost;
-        s.speed = boost ? R.boostSpeed : R.baseSpeed;
+        s.speed = speedFor(R, s.length, boost);
         integrateArc(s.x, s.y, s.heading, s.speed, omegas[s.id], h, this.tmp);
         s.x = this.tmp[0]; s.y = this.tmp[1]; s.heading = this.tmp[2];
         s.body.advance(s.x, s.y, R.pathSpacing);
