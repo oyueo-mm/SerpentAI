@@ -1,0 +1,32 @@
+name: Runner benchmark (temporary)
+# Temporary: compares free x64 and arm64 runners on this project's own workload. This branch is never merged.
+on:
+  push:
+    branches: ['claude/runner-bench']
+permissions:
+  contents: read
+concurrency: runner-bench
+jobs:
+  bench:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+        rep: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: npm ci --no-audit --no-fund && node scripts/build-node.mjs
+      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q numpy gymnasium stable-baselines3 sb3-contrib pytest
+      - run: |
+          lscpu | grep -E '^(Model name|CPU\(s\)|Vendor)'
+          for i in 1 2; do python -W ignore scripts/runner_bench.py 4 1 60000 | sed 's/^/BENCH /'; done
+      - name: Same results on this machine
+        run: npx vitest run 2>&1 | tail -15
+      - run: python -m pytest -q rl/tests 2>&1 | tail -8
