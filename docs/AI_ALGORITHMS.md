@@ -70,3 +70,20 @@ npm run build:node
 node dist-node/lab.mjs eval --policy apex,mpc --scenarios D-mixed,mpc-heavy --episodes 24   # 병렬 평가
 node dist-node/lab.mjs tune --gens 10 --pop 12 --episodes 12 --out apex-params.json          # CMA-ES
 ```
+
+## 리그 진화 ([`src/cli/evolve.ts`](../src/cli/evolve.ts))
+
+생존형·점수형·사냥꾼 세 Apex가 같은 플래너를 쓰고 가중치만 다릅니다. 한 세대에 한 역할씩 차례로 도전합니다.
+
+| 역할 | 적합도 | 훈련 환경 |
+|---|---|---|
+| 생존형 | 생존 시간 / 120 + 0.02 × 최대 길이 / 1000 | pack, duel, cage, famine, giants, lag, physics |
+| 점수형 | 최대 길이 / 1000 | mixed, pack, cage, famine, giants, lag, physics |
+| 사냥꾼 | 처치 수 | swarm, mixed, cage, famine, giants |
+
+1. 챔피언의 가중치 일부를 무작위로 바꾸거나, 다른 역할의 가중치를 섞거나, 사람이 제안한 값을 넣어 도전자 8개를 만듭니다.
+2. 같은 시드로 겨뤄 넷, 다시 하나로 줄입니다.
+3. 남은 하나를 **고를 때 쓰지 않은 시드**에서 최대 세 번에 나눠 챔피언과 다시 비교합니다. 짝지은 차이의 95% 신뢰구간을 1.2배로 넓혀도 0보다 클 때만 교체합니다.
+4. 상대로 나오는 Apex는 현재 챔피언들이고, 가끔 예전 챔피언들입니다. 계산량 때문에 상대의 탐색 폭은 줄였습니다.
+
+1.2배는 중간에 여러 번 들여다보는 것을 감안한 어림값이며, 엄밀한 보정은 아닙니다. 세대를 거듭하면 우연히 통과하는 도전자가 생길 수 있으므로 최종 성적은 진화에 쓰지 않은 시드로 따로 잽니다. 환경의 정의는 [`src/cli/gauntlet.ts`](../src/cli/gauntlet.ts)에 있습니다.
