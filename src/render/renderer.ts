@@ -323,6 +323,9 @@ function drawSnake(ctx: CanvasRenderingContext2D, s: SnakeFrame, T: Theme, z: nu
   }
 }
 
+/** Neutral overlay ink that reads on the theme's floor. */
+const debugInk = (T: Theme, a: number) => (T.fancy ? `rgba(226, 232, 240, ${a})` : `rgba(15, 23, 42, ${a})`);
+
 function drawDebug(ctx: CanvasRenderingContext2D, frame: Frame, o: RenderOptions, z: number, toX: (x: number) => number, toY: (y: number) => number): void {
   const d = o.debug;
   const dbg = frame.debug;
@@ -345,17 +348,17 @@ function drawDebug(ctx: CanvasRenderingContext2D, frame: Frame, o: RenderOptions
       ctx.stroke();
     }
     if (d.centerline) {
-      ctx.strokeStyle = 'rgba(15, 23, 42, 0.8)';
+      ctx.strokeStyle = debugInk(o.theme, 0.8);
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(toX(b[0]), toY(b[1]));
       for (let i = 1; i < n; i++) ctx.lineTo(toX(b[2 * i]), toY(b[2 * i + 1]));
       ctx.stroke();
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+      ctx.fillStyle = debugInk(o.theme, 0.8);
       for (let i = 0; i < n; i++) ctx.fillRect(toX(b[2 * i]) - 1, toY(b[2 * i + 1]) - 1, 2, 2);
     }
     if (d.heading) {
-      ctx.strokeStyle = '#0f172a';
+      ctx.strokeStyle = debugInk(o.theme, 1);
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(toX(s.x), toY(s.y));
@@ -396,7 +399,7 @@ function drawDebug(ctx: CanvasRenderingContext2D, frame: Frame, o: RenderOptions
     ctx.stroke();
   }
   const s = frame.snakes.find((x) => x.id === o.inspectId && x.alive);
-  if (s && d.perception && dbg?.sensors && dbg.sensorsId === s.id) drawPerception(ctx, s, dbg.sensors, z, toX, toY);
+  if (s && d.perception && dbg?.sensors && dbg.sensorsId === s.id) drawPerception(o.theme, ctx, s, dbg.sensors, z, toX, toY);
   const dec = dbg?.decisions[o.inspectId];
   if (!s || !dec) return;
   if (d.danger && dec.danger) {
@@ -417,7 +420,7 @@ function drawDebug(ctx: CanvasRenderingContext2D, frame: Frame, o: RenderOptions
       // Every candidate the MPC evaluated: grey = rejected, red = predicted collision, blue = chosen.
       dec.mpc.candidates.forEach((c, i) => {
         if (i === dec.mpc!.best) return;
-        ctx.strokeStyle = c.hit ? 'rgba(220, 38, 38, 0.55)' : 'rgba(100, 116, 139, 0.35)';
+        ctx.strokeStyle = c.hit ? 'rgba(220, 38, 38, 0.55)' : o.theme.fancy ? 'rgba(148, 197, 255, 0.55)' : 'rgba(100, 116, 139, 0.35)';
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(toX(c.path[0][0]), toY(c.path[0][1]));
@@ -473,7 +476,7 @@ function drawDebug(ctx: CanvasRenderingContext2D, frame: Frame, o: RenderOptions
  * heads within 450 u. Everything outside the 400 u circle is veiled: the policy cannot see it, however
  * much of it the camera shows. Gaps between rays (22.5° apart) are drawn as lighter wedges.
  */
-function drawPerception(ctx: CanvasRenderingContext2D, s: SnakeFrame, sen: Sensors, z: number, toX: (x: number) => number, toY: (y: number) => number): void {
+function drawPerception(T: Theme, ctx: CanvasRenderingContext2D, s: SnakeFrame, sen: Sensors, z: number, toX: (x: number) => number, toY: (y: number) => number): void {
   const hx = toX(s.x), hy = toY(s.y);
   const rg = sen.ranges ?? { ray: RAY_RANGE, food: FOOD_RANGE, opp: OPP_RANGE };
   const R = rg.ray * z;
@@ -486,7 +489,7 @@ function drawPerception(ctx: CanvasRenderingContext2D, s: SnakeFrame, sen: Senso
   ctx.fill('evenodd');
   ctx.lineWidth = 1.5;
   ctx.setLineDash([6, 5]);
-  ctx.strokeStyle = 'rgba(15, 23, 42, 0.6)';
+  ctx.strokeStyle = debugInk(T, 0.6);
   ctx.beginPath(); ctx.arc(hx, hy, R, 0, Math.PI * 2); ctx.stroke();
   ctx.strokeStyle = 'rgba(124, 58, 237, 0.55)';
   ctx.beginPath(); ctx.arc(hx, hy, rg.opp * z, 0, Math.PI * 2); ctx.stroke();

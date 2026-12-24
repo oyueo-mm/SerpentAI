@@ -49,6 +49,8 @@ body {
   background: var(--color-slate-50);
   -webkit-font-smoothing: antialiased;
   overscroll-behavior: none;
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 
 /* Speed slider: thin track, large thumb; a bigger touch target on coarse pointers and in the sheet. */

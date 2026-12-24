@@ -16,7 +16,7 @@ import { loadModelDir } from './models';
 interface Job { key: number; env: string; seed: number; steps: number; league: League; params?: Genome; policy?: string }
 interface Done { key: number; env: string; seed: number; info: EpisodeInfo }
 interface Step { role: Role; gen: number; accepted: boolean; gain: number; lo: number; games: number; params?: Genome }
-interface State { seed: number; gen: number; league: League; past: League[]; sigma: Record<Role, number>; log: Step[] }
+interface State { seed: number; gen: number; league: League; past: League[]; sigma: Record<Role, number>; log: Step[]; tried?: string[] }
 
 function arg(name: string, def?: string): string | undefined {
   const i = process.argv.indexOf(`--${name}`);
@@ -82,7 +82,11 @@ async function evolve(pool: Pool): Promise<void> {
     // Opponents: usually the current champions, sometimes an earlier league so that old weaknesses stay covered.
     const rivals = st.past.length && rng.next() < 0.3 ? st.past[Math.floor(rng.next() * st.past.length)] : st.league;
     let seed = st.seed + st.gen * 1000, games = 0;
-    const cands = [champ, ...Array.from({ length: pop }, () => mutate(champ, st.sigma[role], rng, ROLES.filter((r) => r !== role).map((r) => st.league[r])))];
+    // Ideas from outside (partial genomes per role) join the first generation that sees them.
+    const file = arg('suggest'), ideas = file && existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as Partial<Record<Role, Partial<Genome>[]>>)[role] ?? [] : [];
+    const fresh = ideas.filter((x) => !(st.tried ??= []).includes(role + JSON.stringify(x))).slice(0, pop);
+    st.tried?.push(...fresh.map((x) => role + JSON.stringify(x)));
+    const cands = [champ, ...fresh.map((x) => ({ ...champ, ...x })), ...Array.from({ length: pop - fresh.length }, () => mutate(champ, st.sigma[role], rng, ROLES.filter((r) => r !== role).map((r) => st.league[r])))];
     const play = async (keys: number[], perEnv: number) => {
       const jobs: Job[] = [];
       for (let e = 0; e < perEnv; e++, seed++) for (const env of envs) for (const key of keys) jobs.push({ key, env, seed, steps, league: rivals, params: cands[key] });
