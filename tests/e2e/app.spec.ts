@@ -276,3 +276,30 @@ test('GitHub Pages sub-path: assets and data resolve under /SerpentAI/', async (
   expect((await request.get('./404.html')).ok()).toBe(true);
   expect(await (await request.get('./404.html')).text()).toContain('url=/SerpentAI/');
 });
+
+test('arena picker: choosing an environment starts a new match there', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('./#watch');
+  const root = page.locator('[data-testid=page-watch]');
+  await expect(root.getByTestId('game-canvas')).toBeVisible();
+  await root.getByTestId('env-button').click();
+  await expect(root.getByTestId('env-picker')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(root.getByTestId('env-picker')).toHaveCount(0);
+  await root.getByTestId('env-button').click();
+  await root.getByTestId('env-duel').click();
+  await expect(root.getByTestId('env-picker')).toHaveCount(0);
+  await expect(root.getByTestId('env-button')).toHaveAttribute('aria-label', /결투/);
+  if (!(await root.getByTestId('analysis-panel').isVisible())) await root.getByTestId('toggle-analysis').click();
+  await expect(root.getByTestId('leaderboard').locator('li')).toHaveCount(2);
+  expect(errors).toEqual([]);
+});
+
+test('theme toggle switches and persists', async ({ page }) => {
+  await page.goto('./#play');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'night');
+  await page.getByTestId('theme-toggle').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'day');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'day');
+});

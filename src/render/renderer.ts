@@ -45,6 +45,9 @@ export interface Theme {
    * (floor white, wall black, own body red, other bodies green, pellets blue, eyes yellow), no HUD.
    */
   label?: boolean;
+  /** Decorative extras (pellet glow, body highlight and bands, arena edge glow). Never on the vision target page. */
+  fancy?: boolean;
+  labelInk?: string;
 }
 
 export const LABEL_COLORS = { floor: '#ffffff', wall: '#000000', self: '#ff0000', other: '#00ff00', pellet: '#0000ff', eye: '#ffff00' } as const;
@@ -153,6 +156,7 @@ export function render(ctx: CanvasRenderingContext2D, frame: Frame, cam: Camera,
   for (let gx = Math.ceil(vx0 / GRID_SPACING) * GRID_SPACING; gx <= vx1; gx += GRID_SPACING) { ctx.moveTo(toX(gx), toY(vy0)); ctx.lineTo(toX(gx), toY(vy1)); }
   for (let gy = Math.ceil(vy0 / GRID_SPACING) * GRID_SPACING; gy <= vy1; gy += GRID_SPACING) { ctx.moveTo(toX(vx0), toY(gy)); ctx.lineTo(toX(vx1), toY(gy)); }
   ctx.stroke();
+  if (T.fancy) { ctx.globalAlpha = 0.25; ctx.strokeStyle = T.wallEdge; ctx.lineWidth = Math.max(6, z * 22); ctx.strokeRect(ax0, ay0, ax1 - ax0, ay1 - ay0); ctx.globalAlpha = 1; }
   ctx.strokeStyle = T.wallEdge;
   ctx.lineWidth = Math.max(1.5, z * 4);
   ctx.strokeRect(ax0, ay0, ax1 - ax0, ay1 - ay0);
@@ -183,6 +187,20 @@ export function render(ctx: CanvasRenderingContext2D, frame: Frame, cam: Camera,
       p.moveTo(sx + r, sy);
       p.arc(sx, sy, r, 0, Math.PI * 2);
     }
+    if (T.fancy && o.quality!.glow) {
+      for (const grow of [1.7, 2.7]) {
+      const halo = T.pellets.map(() => new Path2D());
+      for (let i = 0; i < f.length; i += 5) {
+        const x = f[i], y = f[i + 1];
+        if (x < vx0 - margin || x > vx1 + margin || y < vy0 - margin || y > vy1 + margin) continue;
+        const sx = toX(x), sy = toY(y), r = Math.max(2.4, f[i + 2] * z * grow), p = halo[f[i + 4] % halo.length];
+        p.moveTo(sx + r, sy); p.arc(sx, sy, r, 0, Math.PI * 2);
+      }
+      ctx.globalAlpha = 0.13;
+      halo.forEach((p, k) => { ctx.fillStyle = T.pellets[k]; ctx.fill(p); });
+      }
+      ctx.globalAlpha = 1;
+    }
     paths.forEach((p, k) => { ctx.fillStyle = T.pellets[k]; ctx.fill(p); });
   }
   for (let i = 0; i < (batch ? 0 : f.length); i += 5) {
@@ -211,7 +229,7 @@ export function render(ctx: CanvasRenderingContext2D, frame: Frame, cam: Camera,
     ctx.textAlign = 'center';
     for (const s of order) {
       if (s.id === frame.focusId) continue;
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+      ctx.fillStyle = T.labelInk ?? 'rgba(15, 23, 42, 0.55)';
       ctx.fillText(s.label, toX(s.x), toY(s.y) - s.radius * z - 8);
     }
   }
@@ -268,6 +286,26 @@ function drawSnake(ctx: CanvasRenderingContext2D, s: SnakeFrame, T: Theme, z: nu
   ctx.strokeStyle = color;
   ctx.lineWidth = width;
   ctx.stroke(path);
+  if (T.fancy && q && q.level !== 'low' && width > 5) {
+    // Darker bands along the body (anchored at the head) and a soft highlight down the back.
+    ctx.lineCap = 'butt';
+    ctx.strokeStyle = shade(color, -0.28);
+    ctx.globalAlpha = 0.55;
+    ctx.lineWidth = width * 0.92;
+    ctx.setLineDash([width * 0.55, width * 1.1]);
+    let len = 0;
+    for (let i = 1; i < n; i++) len += Math.hypot(b[2 * i] - b[2 * i - 2], b[2 * i + 1] - b[2 * i - 1]);
+    ctx.lineDashOffset = (len * z) % (width * 1.65) * -1 + width * 1.1;
+    ctx.stroke(path);
+    ctx.setLineDash([]);
+    ctx.lineDashOffset = 0;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = shade(color, 0.6);
+    ctx.globalAlpha = 0.3;
+    ctx.lineWidth = width * 0.3;
+    ctx.stroke(path);
+    ctx.globalAlpha = 1;
+  }
   // Eyes.
   const hx = toX(s.x), hy = toY(s.y), r = s.radius * z * T.thickness;
   const fx = Math.cos(s.heading), fy = Math.sin(s.heading), rx = -fy, ry = fx;

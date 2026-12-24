@@ -83,7 +83,7 @@ function StudioPlayer({ s }: { s: Studio }) {
           </svg>
         </div>
         <div className="mt-2 flex items-center gap-2">
-          <button type="button" onClick={() => setPlaying((p) => !p)} className="h-8 rounded-lg bg-sky-600 px-3 text-sm font-semibold text-white" data-testid="studio-play">{playing ? '일시정지' : '재생'}</button>
+          <button type="button" onClick={() => setPlaying((p) => !p)} className="h-8 rounded-lg bg-sky-600 px-3 text-sm font-semibold text-on-solid" data-testid="studio-play">{playing ? '일시정지' : '재생'}</button>
           <input type="range" min={0} max={steps.length - 1} value={i} onChange={(e) => { setPlaying(false); setI(Number(e.target.value)); }} className="speed-range flex-1" aria-label="재생 위치" />
           <span className="w-20 text-right text-xs tabular-nums text-slate-500">{i + 1} / {steps.length}</span>
         </div>
@@ -126,9 +126,9 @@ function LivePanel() {
         <Badge tone={status?.state === 'running' ? 'teal' : status ? 'slate' : 'amber'}>{status ? status.state : err ?? (connected ? '확인 중' : '미연결')}</Badge>
         {status && <span className="text-xs text-slate-500">step {status.step}{status.reason ? ` · ${status.reason}` : ''}</span>}
         <div className="flex-1" />
-        <button type="button" onClick={() => void send('start')} disabled={!status} className="h-8 rounded-lg bg-sky-600 px-3 text-sm font-semibold text-white disabled:opacity-40">Start</button>
+        <button type="button" onClick={() => void send('start')} disabled={!status} className="h-8 rounded-lg bg-sky-600 px-3 text-sm font-semibold text-on-solid disabled:opacity-40">Start</button>
         <button type="button" onClick={() => void send('stop')} disabled={!status} className="h-8 rounded-lg bg-slate-200 px-3 text-sm font-semibold text-slate-700 disabled:opacity-40">Stop</button>
-        <button type="button" onClick={() => void send('estop')} disabled={!status} className="h-8 rounded-lg bg-rose-600 px-3 text-sm font-semibold text-white disabled:opacity-40">Emergency Stop</button>
+        <button type="button" onClick={() => void send('estop')} disabled={!status} className="h-8 rounded-lg bg-rose-600 px-3 text-sm font-semibold text-on-solid disabled:opacity-40">Emergency Stop</button>
       </div>
     </Card>
   );

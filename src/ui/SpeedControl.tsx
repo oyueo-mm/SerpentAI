@@ -77,7 +77,7 @@ export function SpeedControl(props: Props) {
         <button type="button" onClick={() => onChange(1)} data-testid="speed-reset" title={t.speed.reset}
           className={`h-7 rounded-md px-1.5 text-xs font-medium ${value === 1 ? 'text-slate-300' : 'text-sky-700 hover:bg-sky-50'}`}>1×</button>
         <button type="button" onClick={() => onChange(isMax ? 1 : SPEED_MAX_MODE)} data-testid="speed-max" aria-pressed={isMax} title={t.speed.maxNote}
-          className={`h-7 rounded-md px-1.5 text-xs font-semibold ${isMax ? 'bg-sky-600 text-white' : 'text-slate-500 hover:bg-slate-100'}`}>MAX</button>
+          className={`h-7 rounded-md px-1.5 text-xs font-semibold ${isMax ? 'bg-sky-600 text-on-solid' : 'text-slate-500 hover:bg-slate-100'}`}>MAX</button>
       </div>
       <button type="button" onClick={() => setOpen((o) => !o)} className="speed-chip h-9 items-center rounded-lg px-2 hover:bg-slate-100" aria-label={t.speed.sheetTitle} data-testid="speed-chip">
         <Readout {...props} />
@@ -91,9 +91,9 @@ export function SpeedControl(props: Props) {
           <RangeInput value={value} onChange={onChange} large />
           <div className="mt-3 flex flex-wrap gap-1.5">
             {QUICK.map((q) => (
-              <button key={q} type="button" onClick={() => onChange(q)} className={`h-9 rounded-lg px-3 text-sm font-medium ${value === q ? 'bg-sky-600 text-white' : 'bg-slate-100 text-slate-700'}`}>{t.speed.value(q)}</button>
+              <button key={q} type="button" onClick={() => onChange(q)} className={`h-9 rounded-lg px-3 text-sm font-medium ${value === q ? 'bg-sky-600 text-on-solid' : 'bg-slate-100 text-slate-700'}`}>{t.speed.value(q)}</button>
             ))}
-            <button type="button" onClick={() => onChange(SPEED_MAX_MODE)} className={`h-9 rounded-lg px-3 text-sm font-semibold ${isMax ? 'bg-sky-600 text-white' : 'bg-slate-100 text-slate-700'}`}>MAX</button>
+            <button type="button" onClick={() => onChange(SPEED_MAX_MODE)} className={`h-9 rounded-lg px-3 text-sm font-semibold ${isMax ? 'bg-sky-600 text-on-solid' : 'bg-slate-100 text-slate-700'}`}>MAX</button>
           </div>
           <p className="mt-2 text-[11px] text-slate-400">{t.speed.maxNote}</p>
           <button type="button" onClick={() => setOpen(false)} className="mt-3 h-10 w-full rounded-lg bg-slate-100 text-sm font-medium text-slate-700">{t.common.close}</button>

@@ -7,7 +7,7 @@ import { t } from '../i18n';
  * card has a table view (aqua is < 3:1 on white, so values are always available as text too).
  */
 export const SERIES = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6', '#e34948'];
-const INK = { primary: '#0b0b0b', secondary: '#52514e', muted: '#898781', grid: '#e1e0d9', axis: '#c3c2b7' };
+const INK = { primary: 'var(--ink)', secondary: 'var(--ink-2)', muted: 'var(--ink-3)', grid: 'var(--grid)', axis: 'var(--axis)' };
 
 export interface Interval { mean: number; lo: number; hi: number; n?: number }
 
@@ -83,7 +83,7 @@ export function CiBars({ rows, unit = '', digits = 1, max }: { rows: { label: st
   const [hover, setHover] = useState<number | null>(null);
   const finite = rows.filter((r) => Number.isFinite(r.v.mean));
   const top = max ?? niceMax(Math.max(1e-9, ...finite.map((r) => (Number.isFinite(r.v.hi) ? r.v.hi : r.v.mean))));
-  const W = 520, L = 132, R = 92, rowH = 26;
+  const W = 540, L = 152, R = 92, rowH = 26;
   const x = (v: number) => L + (Math.max(0, Math.min(top, v)) / top) * (W - L - R);
   return (
     <svg viewBox={`0 0 ${W} ${rows.length * rowH + 22}`} className="w-full max-w-2xl" role="img" aria-label="막대 차트">
@@ -98,7 +98,7 @@ export function CiBars({ rows, unit = '', digits = 1, max }: { rows: { label: st
         const ok = Number.isFinite(r.v.mean);
         return (
           <g key={r.label} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
-            <rect x={0} y={i * rowH} width={W} height={rowH} fill={hover === i ? '#f1f5f9' : 'transparent'} />
+            <rect x={0} y={i * rowH} width={W} height={rowH} fill={hover === i ? 'var(--color-slate-100)' : 'transparent'} />
             <text x={L - 8} y={y + h / 2 + 4} fontSize={11} fill={INK.primary} textAnchor="end">{r.label}</text>
             {ok && <rect x={L} y={y} width={Math.max(2, x(r.v.mean) - L)} height={h} rx={4} fill={SERIES[0]} />}
             {ok && Number.isFinite(r.v.lo) && (
@@ -156,9 +156,9 @@ export function Lines({ series, xLabel, yLabel, height = 220 }: { series: { labe
         {hx !== null && hx >= x0 && hx <= x1 && (
           <g>
             <line x1={X(hx)} x2={X(hx)} y1={T} y2={height - B} stroke={INK.axis} />
-            {series.map((s, i) => { const p = near(s); return p ? <circle key={s.label} cx={X(p[0])} cy={Y(p[1])} r={4} fill={SERIES[i % SERIES.length]} stroke="#fff" strokeWidth={2} /> : null; })}
+            {series.map((s, i) => { const p = near(s); return p ? <circle key={s.label} cx={X(p[0])} cy={Y(p[1])} r={4} fill={SERIES[i % SERIES.length]} stroke="var(--color-white)" strokeWidth={2} /> : null; })}
             <g transform={`translate(${Math.min(X(hx) + 8, W - R - 120)}, ${T + 4})`}>
-              <rect width={128} height={14 + series.length * 14} rx={6} fill="#fff" stroke={INK.grid} />
+              <rect width={128} height={14 + series.length * 14} rx={6} fill="var(--color-white)" stroke={INK.grid} />
               {series.map((s, i) => { const p = near(s); return <text key={s.label} x={8} y={16 + i * 14} fontSize={10} fill={INK.primary}>{`${s.label}: ${p ? fmt(p[1], 2) : '–'}`}</text>; })}
             </g>
           </g>

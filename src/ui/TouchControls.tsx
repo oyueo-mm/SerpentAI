@@ -35,7 +35,7 @@ export function TouchControls({ state }: { state: MutableRefObject<{ heading: nu
       </div>
       <button
         type="button" data-testid="boost-button" aria-pressed={boost}
-        className={`pointer-events-auto h-20 w-20 touch-none select-none rounded-full text-sm font-bold shadow-sm ${boost ? 'bg-teal-600 text-white' : 'border border-slate-300/80 bg-white/70 text-teal-700 backdrop-blur'}`}
+        className={`pointer-events-auto h-20 w-20 touch-none select-none rounded-full text-sm font-bold shadow-sm ${boost ? 'bg-teal-600 text-on-solid' : 'border border-slate-300/80 bg-white/70 text-teal-700 backdrop-blur'}`}
         onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); setB(true); }}
         onPointerUp={() => setB(false)} onPointerCancel={() => setB(false)} onContextMenu={(e) => e.preventDefault()}
       >

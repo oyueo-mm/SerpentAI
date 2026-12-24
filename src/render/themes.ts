@@ -33,7 +33,10 @@ export const NIGHT_THEME: Theme = {
   background: '#0b1220',
   grid: '#16213a',
   wall: '#050914',
-  wallEdge: '#334155',
+  wallEdge: '#3b82f6',
+  labelInk: 'rgba(226, 232, 240, 0.72)',
+  hudTrack: '#24314f',
+  fancy: true,
   snakes: DEFAULT_THEME.snakes.map((_, i) => hsl((i * 137.5 + 165) % 360, 0.8, 0.56)),
   pellets: DEFAULT_THEME.pellets.map((_, i) => hsl((i * 45 + 20) % 360, 0.9, 0.66)),
 };

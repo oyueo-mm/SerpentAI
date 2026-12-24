@@ -1,4 +1,5 @@
 import { BUILTIN_POLICIES } from '../ai/registry';
+import { APEX_ROLE_IDS } from '../ai/apex/roles';
 import { t } from '../i18n';
 import type { MlpModelFile } from '../policy/mlp';
 import type { DebugFlags } from '../render/renderer';
@@ -25,7 +26,7 @@ export function policyName(id: string, models: MlpModelFile[] = []): string {
 }
 
 export function SettingsPanel({ arena, onArena, ui, onUi, models, onApply, onClose, quality, effectiveQuality, onQuality }: Props) {
-  const ids = [...BUILTIN_POLICIES.filter((p) => p !== 'mpc-lite'), ...models.map((m) => m.id)];
+  const ids = [...BUILTIN_POLICIES.filter((p) => p !== 'mpc-lite'), ...APEX_ROLE_IDS, ...models.map((m) => m.id)];
   const setBots = (id: string, n: number) => onArena({ ...arena, bots: { ...arena.bots, [id]: n } });
   const setDebug = (k: keyof DebugFlags, v: boolean) => onUi({ ...ui, debug: { ...ui.debug, [k]: v } });
   return (
@@ -68,7 +69,7 @@ export function SettingsPanel({ arena, onArena, ui, onUi, models, onApply, onClo
             <span className="block text-[11px] leading-tight text-slate-400">{t.settings.sensingHint}</span>
           </label>
           <p className="text-[11px] text-slate-400">{t.settings.hint}</p>
-          <button type="button" onClick={onApply} data-testid="apply-settings" className="h-9 w-full rounded-lg bg-sky-600 text-sm font-semibold text-white hover:bg-sky-700">{t.settings.apply}</button>
+          <button type="button" onClick={onApply} data-testid="apply-settings" className="h-9 w-full rounded-lg bg-sky-600 text-sm font-semibold text-on-solid hover:bg-sky-700">{t.settings.apply}</button>
         </Section>
         <Section title={t.settings.quality}>
           <label className="flex items-center justify-between text-sm text-slate-700">

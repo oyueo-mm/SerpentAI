@@ -61,7 +61,19 @@ export const ko = {
     respawn: '다시 시작',
     boost: '부스트',
     ended: '경기 종료',
+    map: '작은 지도',
+    best: '최고 길이',
+    newBest: '최고 기록!',
+    lived: '생존',
+    killToast: (n: number) => (n > 1 ? `${n}연속 처치!` : '처치!'),
   },
+  env: {
+    title: '경기장 고르기',
+    hint: '고르면 바로 새 경기가 시작됩니다. 세부 구성은 설정에서 바꿀 수 있습니다.',
+    level: (n: number) => `난이도 ${n} / 5`,
+    button: '경기장',
+  },
+  theme: { night: '어두운 화면으로', day: '밝은 화면으로' },
   controls: {
     title: '조작법',
     mouse: '마우스: 머리가 포인터 방향으로 회전',
@@ -131,7 +143,7 @@ export const ko = {
   } as Record<string, string>,
   policies: {
     human: '사람', random: 'Random', greedy: 'Greedy', survival: 'Survival', aggressive: 'Aggressive', potential: 'Potential Field',
-    hybrid: 'Hybrid', apex: 'Apex (빔 탐색)', mpc: 'MPC', 'mpc-lite': 'MPC (경량)',
+    hybrid: 'Hybrid', apex: 'Apex (빔 탐색)', 'apex-survivor': 'Apex 생존형', 'apex-hunter': 'Apex 사냥꾼', mpc: 'MPC', 'mpc-lite': 'MPC (경량)',
   } as Record<string, string>,
   policyKind: { heuristic: '휴리스틱', mpc: '탐색', learned: '학습 모델', human: '사람' } as Record<string, string>,
   leaders: { title: '순위', alive: '생존', dead: '사망' },

@@ -2,6 +2,7 @@ import { BUILTIN_POLICIES } from '../ai/registry';
 import type { AgentSpec, MatchConfig } from '../sim/match';
 import { DEFAULT_RULES } from '../sim/config';
 import { SENSING_DEFAULT } from '../observation/sensors';
+import { environment } from './environments';
 import { NO_DEBUG, type DebugFlags } from '../render/renderer';
 
 export type Mode = 'play' | 'watch' | 'tournament' | 'lab' | 'vision' | 'calibration';
@@ -12,6 +13,8 @@ export interface ArenaSettings {
   /** Number of bots per policy id (built-ins and learned model ids). */
   bots: Record<string, number>;
   foodTarget: number;
+  /** Arena preset (rules such as arena size come from it); absent in older files. */
+  env?: string;
   decisionInterval: number;
   /** Ticks before a bot's decision takes effect (0 = instant; missing in files saved before this setting). */
   actionDelay?: number;
@@ -50,5 +53,5 @@ export function toMatchConfig(mode: 'play' | 'watch', a: ArenaSettings): MatchCo
   for (const id of botOrder(a.bots)) {
     for (let i = 0; i < (a.bots[id] ?? 0); i++) agents.push({ policy: id, label: `${id}${a.bots[id] > 1 ? `-${i + 1}` : ''}`, skin: agents.length });
   }
-  return { seed: a.seed, agents, rules: { foodTarget: a.foodTarget }, decisionInterval: a.decisionInterval, actionDelay: a.actionDelay ?? 0, respawn: a.respawn, respawnDelay: 2, sensing: a.sensing ?? SENSING_DEFAULT };
+  return { seed: a.seed, agents, rules: { ...environment(a.env)?.rules, foodTarget: a.foodTarget }, decisionInterval: a.decisionInterval, actionDelay: a.actionDelay ?? 0, respawn: a.respawn, respawnDelay: 2, sensing: a.sensing ?? SENSING_DEFAULT };
 }

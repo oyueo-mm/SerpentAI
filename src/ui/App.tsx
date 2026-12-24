@@ -1,10 +1,10 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { t } from '../i18n';
 import type { MlpModelFile } from '../policy/mlp';
-import { RULES_VERSION } from '../sim/config';
 import { Arena } from './Arena';
-import { Badge, Logo } from './kit';
+import { Icon, IconButton, Logo } from './kit';
 import { loadModels } from './models';
+import { setTheme, useTheme } from './theme';
 import { MODES, type Mode } from './settings';
 
 // Analysis pages load on demand so the game starts with a smaller bundle.
@@ -33,6 +33,7 @@ export function App() {
 
   useEffect(() => { setVisited((v) => (v.has(mode) ? v : new Set([...v, mode]))); }, [mode]);
 
+  const theme = useTheme();
   const go = (m: Mode) => { window.location.hash = m; setMode(m); };
 
   return (
@@ -40,7 +41,7 @@ export function App() {
       <header className="flex h-12 shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-3">
         <a href="#play" onClick={() => go('play')} className="flex items-center gap-2" aria-label="SerpentAI">
           <Logo size={26} />
-          <span className="hidden text-sm font-bold tracking-tight sm:inline">SerpentAI</span>
+          <span className="hidden bg-gradient-to-r from-teal-500 to-sky-500 bg-clip-text text-sm font-extrabold text-transparent tracking-tight sm:inline">SerpentAI</span>
         </a>
         <nav className="flex min-w-0 flex-1 gap-0.5 overflow-x-auto" aria-label="모드">
           {MODES.map((m) => (
@@ -52,8 +53,8 @@ export function App() {
             </button>
           ))}
         </nav>
-        <span className="hidden md:inline"><Badge>{RULES_VERSION}</Badge></span>
-        <a href="https://github.com/oyueo-mm/SerpentAI" className="hidden text-xs text-slate-400 hover:text-slate-700 md:inline" target="_blank" rel="noreferrer">GitHub</a>
+        <IconButton label={theme === 'night' ? t.theme.day : t.theme.night} onClick={() => setTheme(theme === 'night' ? 'day' : 'night')} testId="theme-toggle">{theme === 'night' ? Icon.sun : Icon.moon}</IconButton>
+        <a href="https://github.com/oyueo-mm/SerpentAI" className="hidden text-xs text-slate-500 hover:text-slate-800 md:inline" target="_blank" rel="noreferrer">GitHub</a>
       </header>
       {modelErrors.length > 0 && <div className="bg-amber-50 px-3 py-1 text-xs text-amber-700" role="alert" title={modelErrors.join('\n')}>{t.app.modelErrors(modelErrors.length)}</div>}
       <main className="relative min-h-0 flex-1">

@@ -10,6 +10,12 @@ import type { Camera } from '../render/renderer';
 import { GameCanvas } from './GameCanvas';
 import { Icon, IconButton, downloadText, formatTime } from './kit';
 import { SettingsPanel } from './SettingsPanel';
+import { NIGHT_THEME } from '../render/themes';
+import { DEFAULT_THEME } from '../render/renderer';
+import { EnvironmentPicker } from './EnvironmentPicker';
+import { environment, type Environment } from './environments';
+import { Minimap, TopList } from './Hud';
+import { useTheme } from './theme';
 import { DEFAULT_UI, defaultArena, toMatchConfig, type ArenaSettings, type UiSettings } from './settings';
 import { SpeedControl } from './SpeedControl';
 import { TouchControls } from './TouchControls';
@@ -32,6 +38,10 @@ interface Props {
 }
 
 /** Play / Watch page. Each arena owns its own simulation worker, so switching pages keeps both matches. */
+function loadBest(): number {
+  try { return Number(localStorage.getItem('serpent.best')) || 0; } catch { return 0; }
+}
+
 /** Below the lg breakpoint the drawers overlay the game, so only one may be open at a time. */
 const narrow = () => typeof window !== 'undefined' && window.innerWidth < 1024;
 
@@ -48,15 +58,17 @@ export function Arena({ mode, models, active }: Props) {
   const autoQ = useRef(new AutoQuality(autoLvl));
   const level: QualityLevel = qualitySetting === 'auto' ? autoLvl : qualitySetting;
   const changeQuality = (q: QualitySetting) => { setQualitySetting(q); saveQualitySetting(q); };
+  const theme = useTheme() === 'night' ? NIGHT_THEME : DEFAULT_THEME;
   const learnedIds = models.map((m) => m.id);
   const [arena, setArena] = useState<ArenaSettings>(() => defaultArena(mode, learnedIds));
   const [applied, setApplied] = useState<ArenaSettings>(arena);
-  const [ui, setUi] = useState<UiSettings>(() => ({ ...DEFAULT_UI, rightOpen: typeof window !== 'undefined' && window.innerWidth >= 1100 }));
+  const [ui, setUi] = useState<UiSettings>(() => ({ ...DEFAULT_UI, rightOpen: mode === 'watch' && typeof window !== 'undefined' && window.innerWidth >= 1100 }));
   const [running, setRunning] = useState(true);
   const [inspectId, setInspectId] = useState(0);
   const [fps, setFps] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const [help, setHelp] = useState(mode === 'play');
+  const [picker, setPicker] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const touch = useRef<{ heading: number | null; boost: boolean }>({ heading: null, boost: false });
   const fileInput = useRef<HTMLInputElement>(null);
@@ -83,11 +95,22 @@ export function Arena({ mode, models, active }: Props) {
   useEffect(() => { if (active) sim.api.focus(inspectId); }, [active, inspectId, sim.api]);
   useEffect(() => { if (!notice) return; const id = setTimeout(() => setNotice(null), 4000); return () => clearTimeout(id); }, [notice]);
   useEffect(() => { if (sim.ui.ended) setRunning(false); }, [sim.ui.ended]);
+  useEffect(() => { if (!active || !help) return; const id = setTimeout(() => setHelp(false), 9000); return () => clearTimeout(id); }, [active, help]);
 
   const toggleRun = () => { const r = !running; setRunning(r); sim.api.setRunning(r); };
   const step = () => { setRunning(false); sim.api.step(); };
   const restart = (seedBump = 0) => {
     const next = { ...arena, seed: arena.seed + seedBump };
+    setArena(next);
+    setApplied(next);
+    start(next);
+  };
+  const pickEnv = (e: Environment) => {
+    const base = defaultArena(mode, learnedIds);
+    // Watching an arena without Apex would leave nothing to follow: it always takes part there.
+    const bots = e.id === 'mixed' ? base.bots : mode === 'watch' ? { ...e.bots, apex: Math.max(1, e.bots.apex ?? 0) } : e.bots;
+    const next = { ...base, env: e.id, bots, foodTarget: e.foodTarget, actionDelay: e.actionDelay ?? 0, seed: arena.seed + 1 };
+    setPicker(false);
     setArena(next);
     setApplied(next);
     start(next);
@@ -131,6 +154,21 @@ export function Arena({ mode, models, active }: Props) {
   const me = sim.ui.leaders.find((r) => r.id === 0);
   const humanDead = mode === 'play' && me !== undefined && !me.alive;
   const rank = sim.ui.leaders.filter((r) => r.alive).findIndex((r) => r.id === 0) + 1;
+  // Personal best and kill streak (play mode only; kept in this browser).
+  const [best, setBest] = useState(loadBest);
+  const [life, setLife] = useState({ peak: 0, kills0: 0, time: 0, record: false });
+  const [toast, setToast] = useState<{ n: number; at: number } | null>(null);
+  const seenKills = useRef(0);
+  useEffect(() => {
+    if (mode !== 'play' || !me) return;
+    if (me.kills > seenKills.current) setToast((x) => ({ n: x && Date.now() - x.at < 6000 ? x.n + 1 : 1, at: Date.now() }));
+    seenKills.current = me.kills;
+    if (sim.ui.time < 0.5) setLife({ peak: me.length, kills0: 0, time: 0, record: false });
+    else if (me.alive) setLife((l) => ({ ...l, peak: Math.max(l.peak, me.length), time: sim.ui.time, record: l.record || me.length > best + 1 }));
+    else if (life.peak > best) { setBest(life.peak); try { localStorage.setItem('serpent.best', String(Math.floor(life.peak))); } catch { /* storage blocked */ } }
+  }, [sim.ui.tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!toast) return; const id = setTimeout(() => setToast(null), 1800); return () => clearTimeout(id); }, [toast]);
+  const env = environment(applied.env) ?? environment('mixed')!;
   const coarse = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
 
   return (
@@ -145,25 +183,30 @@ export function Arena({ mode, models, active }: Props) {
           <GameCanvas
             frame={sim.frame} prevFrame={sim.prevFrame} frameAt={sim.frameAt} tickInterval={sim.tickInterval} debug={ui.debug} labels={ui.labels} hud smooth
             camera={camera} inspectId={inspectId} onControl={mode === 'play' ? sim.api.human : undefined} touch={mode === 'play' ? touch : undefined}
-            onSelect={mode === 'watch' ? setInspectId : undefined} quality={QUALITY[level]}
+            onSelect={mode === 'watch' ? setInspectId : undefined} quality={QUALITY[level]} theme={theme}
             onFps={(v) => { setFps(v); if (qualitySetting === 'auto' && active) { const l = autoQ.current.observe(v); if (l !== autoLvl) setAutoLvl(l); } }}
             onView={(cam, w, h) => { view.current = { cam, w, h }; }}
           />
           {camMode !== 'follow' && (
-            <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-lg bg-slate-900/75 px-3 py-1 text-[11px] text-white" data-testid="camera-hint">
+            <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-lg bg-toast/90 px-3 py-1 text-[11px] text-on-solid" data-testid="camera-hint">
               {camMode === 'free' ? t.camera.freeHint : t.camera.overviewHint}
             </div>
           )}
-          <div className="pointer-events-none absolute left-3 top-3 flex gap-2" data-testid="hud">
-            {mode === 'play' && me && (
-              <div className="rounded-lg bg-white/85 px-3 py-1.5 text-xs shadow-sm backdrop-blur">
-                <span className="text-slate-400">{t.hud.length}</span> <span className="font-semibold tabular-nums text-slate-800" data-testid="my-length">{me.alive ? me.length.toFixed(0) : 0}</span>
-                {me.alive && rank > 0 && <><span className="ml-2 text-slate-400">{t.hud.rank}</span> <span className="font-semibold tabular-nums text-slate-800">{rank}</span></>}
-                <span className="ml-2 text-slate-400">{t.hud.kills}</span> <span className="font-semibold tabular-nums text-slate-800">{me.kills}</span>
-              </div>
-            )}
-            <div className="rounded-lg bg-white/85 px-3 py-1.5 text-xs tabular-nums text-slate-600 shadow-sm backdrop-blur" data-testid="sim-time">{formatTime(sim.ui.time)}</div>
+          <div className="pointer-events-none absolute left-3 top-3 flex flex-col items-start gap-2" data-testid="hud">
+            <div className="flex gap-2">
+              {mode === 'play' && me && (
+                <div className="flex items-baseline gap-3 rounded-xl bg-white/75 px-3 py-2 text-xs shadow-sm backdrop-blur">
+                  <span className="text-2xl font-bold leading-none tabular-nums text-slate-900" data-testid="my-length" aria-label={t.hud.length}>{me.alive ? me.length.toFixed(0) : 0}</span>
+                  {me.alive && rank > 0 && <span className="text-slate-500">{t.hud.rank} <b className="tabular-nums text-slate-800">{rank}</b></span>}
+                  <span className="text-slate-500">{t.hud.kills} <b className="tabular-nums text-slate-800">{me.kills}</b></span>
+                </div>
+              )}
+              <div className="flex items-center rounded-xl bg-white/75 px-3 py-2 text-xs tabular-nums text-slate-600 shadow-sm backdrop-blur" data-testid="sim-time">{formatTime(sim.ui.time)}</div>
+            </div>
+            {!ui.rightOpen && <span className="hidden sm:block"><TopList leaders={sim.ui.leaders} focusId={mode === 'play' ? 0 : inspectId} onSelect={mode === 'watch' ? setInspectId : undefined} /></span>}
           </div>
+          {!(mode === 'play' && help && !coarse) && <div className="pointer-events-none absolute right-3 top-3"><Minimap frame={sim.frame} theme={theme} /></div>}
+          {toast && !humanDead && <div key={toast.at} className="pop pointer-events-none absolute inset-x-0 top-1/4 text-center text-3xl font-black text-amber-600 drop-shadow" role="status" data-testid="kill-toast">{t.hud.killToast(toast.n)}</div>}
           {mode === 'play' && help && !coarse && (
             <div className="absolute right-3 top-3 max-w-xs rounded-lg bg-white/90 p-3 text-xs text-slate-600 shadow-sm backdrop-blur" data-testid="controls-help">
               <div className="mb-1 flex items-center justify-between"><span className="font-semibold text-slate-800">{t.controls.title}</span><button type="button" onClick={() => setHelp(false)} className="text-slate-400 hover:text-slate-700" aria-label={t.common.close}>{Icon.close}</button></div>
@@ -171,16 +214,24 @@ export function Arena({ mode, models, active }: Props) {
             </div>
           )}
           {humanDead && (
-            <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/40 backdrop-blur-[1px]" data-testid="death-overlay">
-              <div className="rounded-2xl bg-white p-5 text-center shadow-xl">
-                <div className="text-base font-semibold text-slate-800">{t.hud.dead}</div>
-                <button type="button" onClick={() => restart(1)} data-testid="respawn" className="mt-3 h-10 rounded-lg bg-sky-600 px-5 text-sm font-semibold text-white hover:bg-sky-700">{t.hud.respawn}</button>
+            <div className="absolute inset-0 z-10 flex items-center justify-center bg-slate-50/50 backdrop-blur-[2px]" data-testid="death-overlay">
+              <div className="pop w-[min(20rem,90vw)] rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-2xl">
+                <div className="text-sm font-medium text-slate-500">{t.hud.dead}</div>
+                <div className="mt-1 text-5xl font-black tabular-nums tracking-tight text-slate-900" data-testid="final-length">{life.peak.toFixed(0)}</div>
+                <div className={`mt-1 text-xs font-semibold ${life.record ? 'text-amber-600' : 'text-slate-400'}`}>{life.record ? t.hud.newBest : `${t.hud.best} ${best.toFixed(0)}`}</div>
+                <div className="mt-4 flex justify-center gap-6 text-sm text-slate-600">
+                  <span>{t.hud.kills} <b className="tabular-nums text-slate-900">{me?.kills ?? 0}</b></span>
+                  <span>{t.hud.lived} <b className="tabular-nums text-slate-900">{formatTime(life.time)}</b></span>
+                </div>
+                <button type="button" onClick={() => restart(1)} data-testid="respawn" className="btn-solid mt-5 h-11 w-full rounded-xl text-sm font-semibold">{t.hud.respawn}</button>
+                <button type="button" onClick={() => setPicker(true)} className="mt-2 h-10 w-full rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">{t.env.title}</button>
               </div>
             </div>
           )}
           {sim.ui.ended && mode === 'watch' && <div className="absolute inset-x-0 top-14 mx-auto w-fit rounded-lg bg-white px-3 py-1.5 text-sm shadow">{t.hud.ended}</div>}
           {mode === 'play' && coarse && !humanDead && <TouchControls state={touch} />}
-          {notice && <div className="absolute bottom-3 left-1/2 z-20 -translate-x-1/2 rounded-lg bg-slate-900/85 px-3 py-1.5 text-xs text-white" role="status">{notice}</div>}
+          {picker && <EnvironmentPicker current={env.id} onPick={pickEnv} onClose={() => setPicker(false)} />}
+          {notice && <div className="absolute bottom-3 left-1/2 z-20 -translate-x-1/2 rounded-lg bg-toast/90 px-3 py-1.5 text-xs text-on-solid" role="status">{notice}</div>}
           {sim.ui.error && <div className="absolute inset-x-3 top-14 z-20 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700" role="alert">{t.app.workerError(sim.ui.error)}</div>}
         </div>
         {ui.rightOpen && (
@@ -194,6 +245,10 @@ export function Arena({ mode, models, active }: Props) {
         <IconButton label={running ? t.dock.pause : t.dock.play} onClick={toggleRun} testId="play-pause">{running ? Icon.pause : Icon.play}</IconButton>
         <span className="hidden sm:contents"><IconButton label={t.dock.step} onClick={step} testId="step">{Icon.step}</IconButton></span>
         <IconButton label={t.dock.reset} onClick={() => restart(1)} testId="reset">{Icon.reset}</IconButton>
+        <button type="button" onClick={() => setPicker((o) => !o)} data-testid="env-button" aria-haspopup="dialog" aria-label={`${t.env.button}: ${env.name}`}
+          className="ml-1 flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-slate-700 hover:bg-slate-100">
+          {Icon.arena}<span className="hidden max-w-32 truncate lg:inline">{env.name}</span>
+        </button>
         <div className="mx-1 hidden h-6 w-px bg-slate-200 sm:block" />
         <SpeedControl value={ui.speed} actual={sim.ui.stats.actualSpeed} running={running} onChange={setSpeed} />
         <div className="flex-1" />
