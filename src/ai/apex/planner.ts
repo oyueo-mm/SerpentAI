@@ -73,6 +73,8 @@ export interface ApexCandidate {
   dead: boolean; pruned: boolean; deadTime: number;
   leaf: number;
 }
+/** A command that is already on its way and will run for `seconds` before the planned action takes effect. */
+export interface ApexCommitted { turn: number; boost: boolean; seconds: number }
 export interface ApexPlan {
   turn: number; boost: boolean;
   best: number;
@@ -476,8 +478,8 @@ export class ApexPlanner {
     const chain: number[] = [];
     for (let p = leaf; p > 0; p = this.nparent[p]) chain.push(p);
     const { s } = this, dt = ApexPlanner.ESC_DT;
-    let m = 0, x = s.x, y = s.y, h = s.heading, spent = 0;
-    this.pathX[m] = x; this.pathY[m++] = y;
+    let m = 0, x = this.nx[0], y = this.ny[0], h = this.nh[0], spent = this.nboost[0];
+    for (; m < this.preX.length; m++) { this.pathX[m] = this.preX[m]; this.pathY[m] = this.preY[m]; }
     for (let i = chain.length - 1; i >= 0; i--) {
       const p = chain[i], om = this.nturn[p] * s.turnRate, steps = Math.round((this.nt[p] - this.nt[this.nparent[p]]) / dt);
       for (let j = 0; j < steps && m < 64; j++) {
@@ -517,7 +519,32 @@ export class ApexPlanner {
     return this.params.wKill * v;
   }
 
-  plan(scene: Scene, prevTurn = 0): ApexPlan {
+  /** Head positions every ESC_DT seconds while committed commands run (index 0 = now). */
+  private preX: number[] = []; private preY: number[] = [];
+  /** Moves the root to where the head will be when the new action takes effect, and eats the pellets on the way. */
+  private commit(cmds: ApexCommitted[]): void {
+    const { s } = this, lim0 = s.r + s.eatReach, T = 1 / 30;
+    let x = s.x, y = s.y, h = s.heading, t = 0, spent = 0;
+    this.preX = [x]; this.preY = [y];
+    for (const c of cmds) {
+      const steps = Math.max(1, Math.round(c.seconds / T)), dt = c.seconds / steps, om = c.turn * s.turnRate;
+      for (let i = 0; i < steps; i++) {
+        const b = c.boost && spent < s.boostBudget, hm = h + om * dt * 0.5, k = (b ? s.boost : s.cruise) * dt;
+        if (b) spent += s.boostCost * dt;
+        x += Math.cos(hm) * k; y += Math.sin(hm) * k; h += om * dt; t += dt;
+        if (t >= this.preX.length * ApexPlanner.ESC_DT - 1e-9) { this.preX.push(x); this.preY.push(y); }
+        for (let f = 0; f < s.nFood; f++) {
+          const dx = s.fx[f] - x, dy = s.fy[f] - y, lim = lim0 + s.fr[f], w = f >> 5, bit = 1 << (f & 31);
+          if (dx * dx + dy * dy >= lim * lim || this.bits[w] & bit) continue;
+          this.bits[w] |= bit;
+          this.eaten[this.eatenLen++] = f; this.eatN[0]++;
+        }
+      }
+    }
+    this.nx[0] = x; this.ny[0] = y; this.nh[0] = h; this.nt[0] = t; this.nboost[0] = spent;
+  }
+
+  plan(scene: Scene, prevTurn = 0, committed: ApexCommitted[] = []): ApexPlan {
     this.s = scene;
     const s = scene, { budget: B, params: P } = this;
     this.alloc(s.view);
@@ -531,6 +558,7 @@ export class ApexPlanner {
     this.bits.fill(0, 0, this.words);
     this.nx[0] = s.x; this.ny[0] = s.y; this.nh[0] = s.heading; this.nt[0] = 0; this.nparent[0] = -1; this.eatN[0] = 0; this.eatAt[0] = 0;
     this.nfood[0] = this.nclear[0] = this.nrisk[0] = this.nboost[0] = 0;
+    this.commit(committed);
     const cands: ApexCandidate[] = [];
     let beam: number[] = [];
     for (let i = 0; i < ROOT_TURNS.length; i++) for (let b = 0; b < (s.canBoost ? 2 : 1); b++) {
@@ -599,6 +627,11 @@ export class ApexPlanner {
     const value = (c: ApexCandidate) => (c.dead ? -1e9 + c.deadTime * 1e6 : c.total) - 0.02 * Math.abs(c.turn - prevTurn);
     for (let i = 1; i < cands.length; i++) if (value(cands[i]) > value(cands[best])) best = i;
     return { turn: cands[best].turn, boost: cands[best].boost, best, candidates: cands };
+  }
+
+  /** Predicted head position when the planned action takes effect (= the current position without latency). */
+  get root(): { x: number; y: number } {
+    return { x: this.nx[0], y: this.ny[0] };
   }
 
   /** Head positions along a candidate's best plan (for overlays), valid until the next plan() call. */

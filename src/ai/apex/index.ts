@@ -18,7 +18,7 @@ export class ApexPolicy implements Policy {
   decide(ctx: DecisionContext): Decision {
     const t0 = globalThis.performance?.now() ?? 0;
     sceneFromWorld(ctx.world, ctx.self, ctx.sensing ?? VIEW_RADIUS, this.scene);
-    const p = this.planner.plan(this.scene, decodeAction(ctx.prevAction).turn);
+    const p = this.planner.plan(this.scene, decodeAction(ctx.prevAction).turn, ctx.committed?.map((c) => ({ ...decodeAction(c.action), seconds: c.ticks / ctx.world.rules.tickRate })));
     const evalMs = (globalThis.performance?.now() ?? 0) - t0;
     const candidates: MpcCandidate[] = p.candidates.map((c) => {
       const path = this.planner.pathOf(c);

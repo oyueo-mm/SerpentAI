@@ -52,6 +52,14 @@ export function SettingsPanel({ arena, onArena, ui, onUi, models, onApply, onClo
               {[1, 2, 3, 6].map((d) => <option key={d} value={d}>{t.settings.decisionHz(30 / d)}</option>)}
             </select>
           </label>
+          <label className="block text-sm text-slate-700">
+            <span className="flex items-center justify-between">{t.settings.delay}
+              <select value={arena.actionDelay ?? 0} onChange={(e) => onArena({ ...arena, actionDelay: Number(e.target.value) })} data-testid="delay-select" className="rounded-md border border-slate-200 bg-white px-2 py-1 text-sm">
+                {[0, 2, 4, 8].map((d) => <option key={d} value={d}>{t.settings.delayMs(Math.round((d * 1000) / 30))}</option>)}
+              </select>
+            </span>
+            <span className="block text-[11px] leading-tight text-slate-400">{t.settings.delayHint}</span>
+          </label>
           <Toggle label={t.settings.respawn} checked={arena.respawn} onChange={(v) => onArena({ ...arena, respawn: v })} />
           <label className="block text-sm text-slate-700">
             <span className="flex items-center justify-between">{t.settings.sensing}<span className="tabular-nums font-medium" data-testid="sensing-value">{arena.sensing} u</span></span>

@@ -13,6 +13,8 @@ export interface ArenaSettings {
   bots: Record<string, number>;
   foodTarget: number;
   decisionInterval: number;
+  /** Ticks before a bot's decision takes effect (0 = instant; missing in files saved before this setting). */
+  actionDelay?: number;
   respawn: boolean;
   /** Sensing distance (u) for heuristics / MPC; learned obs-v1 models keep their fixed ranges. */
   sensing: number;
@@ -48,5 +50,5 @@ export function toMatchConfig(mode: 'play' | 'watch', a: ArenaSettings): MatchCo
   for (const id of botOrder(a.bots)) {
     for (let i = 0; i < (a.bots[id] ?? 0); i++) agents.push({ policy: id, label: `${id}${a.bots[id] > 1 ? `-${i + 1}` : ''}`, skin: agents.length });
   }
-  return { seed: a.seed, agents, rules: { foodTarget: a.foodTarget }, decisionInterval: a.decisionInterval, respawn: a.respawn, respawnDelay: 2, sensing: a.sensing ?? SENSING_DEFAULT };
+  return { seed: a.seed, agents, rules: { foodTarget: a.foodTarget }, decisionInterval: a.decisionInterval, actionDelay: a.actionDelay ?? 0, respawn: a.respawn, respawnDelay: 2, sensing: a.sensing ?? SENSING_DEFAULT };
 }

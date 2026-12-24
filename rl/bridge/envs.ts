@@ -199,7 +199,8 @@ export class LearnerEnv {
     const s = this.learner();
     let taken = action;
     if (this.learnerPolicy) {
-      taken = this.learnerPolicy.decide({ world: w, self: s, rng: this.expertRng, holdTicks: this.decisionInterval, sensors: () => senseWorld(w, s), prevAction: this.prevAction }).action;
+      taken = this.learnerPolicy.decide({ world: w, self: s, rng: this.expertRng, holdTicks: this.decisionInterval, sensors: () => senseWorld(w, s), prevAction: this.prevAction,
+        committed: this.match.agents[0].committed(w.tick, this.config.actionDelay ?? 0) }).action;
     }
     if (!Number.isInteger(taken) || taken < 0 || taken >= 18) throw new Error(`invalid action ${taken}`);
     // Masked boost is executed as the same turn without boost (the engine would refuse it anyway).

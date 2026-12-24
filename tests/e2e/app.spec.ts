@@ -244,6 +244,9 @@ test('graphics quality and AI sensing settings: render-only, persisted, labelled
   await expect(panel).toContainText('obs-v1');
   await panel.getByTestId('sensing-slider').fill('300');
   await expect(panel.getByTestId('sensing-value')).toHaveText('300 u');
+  await expect(panel.getByTestId('delay-select')).toHaveValue('0');
+  await panel.getByTestId('delay-select').selectOption('4');
+  await expect(panel.getByTestId('delay-select')).toHaveValue('4');
   if (!isMobile) {
     await root.getByTestId('toggle-analysis').click();
     if (!(await root.getByTestId('analysis-panel').isVisible())) await root.getByTestId('toggle-analysis').click();

@@ -75,8 +75,39 @@ def results(dark: bool) -> str:
     return "".join(o) + "</svg>"
 
 
+def latency(dark: bool) -> str:
+    d = json.loads((ROOT / "docs/assets/latency.json").read_text())
+    ink, sub, grid, bg = ("#e2e8f0", "#94a3b8", "#1f2a44", "#0d1424") if dark else ("#0f172a", "#64748b", "#e8edf3", "#ffffff")
+    colors = {"apex": "#2dd4bf" if dark else "#0d9488", "mpc": "#94a3b8" if dark else "#64748b", "apex-before": "#f59e0b" if dark else "#b45309"}
+    label = {"apex": "Apex (지연 보정)", "mpc": "MPC", "apex-before": "Apex (보정 전)"}
+    x0, x1, y0, y1, xm, ym = 70, 780, 330, 90, 8, 25
+    sx, sy = (lambda t: x0 + (x1 - x0) * t / xm), (lambda v: y0 - (y0 - y1) * v / ym)
+    o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 390" font-family="{FONT}" role="img" aria-label="조작 지연에 따른 평균 리턴">',
+         f'<rect width="1000" height="390" rx="16" fill="{bg}"/><text x="28" y="38" font-size="19" font-weight="700" fill="{ink}">조작이 늦게 반영될 때의 점수</text>',
+         f'<text x="28" y="62" font-size="13" fill="{sub}">리턴 평균, 세로선은 95% 신뢰구간 · 지연마다 같은 시드 {d["episodes"]}판</text>']
+    for v in range(0, ym + 1, 5):
+        o.append(f'<path d="M{x0} {sy(v):.1f}H{x1}" stroke="{grid}"/><text x="{x0 - 10}" y="{sy(v) + 4:.1f}" font-size="12" text-anchor="end" fill="{sub}">{v}</text>')
+    for t in d["ticks"]:
+        o.append(f'<text x="{sx(t):.1f}" y="{y0 + 22}" font-size="12" text-anchor="middle" fill="{sub}">{t * 1000 / 30:.0f} ms</text>')
+    ends = sorted(((sy(s[-1]["mean"]), k) for k, s in d["return"].items()))
+    ly, last = {}, -99
+    for y, k in ends:
+        last = max(y, last + 20)
+        ly[k] = last
+    for i, (k, s) in enumerate(d["return"].items()):
+        off = (i - 1) * 5
+        pts = [(sx(t) + off, sy(r["mean"])) for t, r in zip(d["ticks"], s)]
+        o.append(f'<path d="M{" L".join(f"{x:.1f} {y:.1f}" for x, y in pts)}" fill="none" stroke="{colors[k]}" stroke-width="2.5" stroke-linejoin="round"/>')
+        for (x, y), r in zip(pts, s):
+            o.append(f'<path d="M{x:.1f} {sy(r["lo"]):.1f}V{sy(r["hi"]):.1f}" stroke="{colors[k]}" stroke-width="1.5"/><circle cx="{x:.1f}" cy="{y:.1f}" r="4.5" fill="{colors[k]}" stroke="{bg}" stroke-width="2"/>')
+        o.append(f'<text x="{x1 + 18}" y="{ly[k] + 5:.1f}" font-size="14" font-weight="{700 if k == "apex" else 500}" fill="{ink}">{label[k]} {s[-1]["mean"]:.1f}</text>')
+    return "".join(o) + "</svg>"
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "hero.svg").write_text(hero())
     (OUT / "results-light.svg").write_text(results(False))
     (OUT / "results-dark.svg").write_text(results(True))
+    (OUT / "latency-light.svg").write_text(latency(False))
+    (OUT / "latency-dark.svg").write_text(latency(True))

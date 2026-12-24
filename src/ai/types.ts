@@ -4,6 +4,8 @@ import type { Snake, World } from '../sim/world';
 
 export type PolicyKind = 'heuristic' | 'mpc' | 'learned' | 'human';
 
+export interface Committed { action: number; ticks: number }
+
 export interface DecisionContext {
   world: World;
   self: Snake;
@@ -15,6 +17,8 @@ export interface DecisionContext {
   sensors: () => Sensors;
   /** Previously executed act-v1 action. */
   prevAction: number;
+  /** With control latency: the commands already on their way, in order, until this decision takes effect. */
+  committed?: Committed[];
   /**
    * Perception radius (u) for heuristics / MPC (heads, pellets, obstacles). Undefined = the legacy
    * VIEW_RADIUS behaviour of the published experiments. Learned obs-v1 models ignore it.

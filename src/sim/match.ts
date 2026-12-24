@@ -1,5 +1,5 @@
 import { createPolicy, type ModelStore } from '../ai/registry';
-import type { DecisionDebug, Policy } from '../ai/types';
+import type { Committed, DecisionDebug, Policy } from '../ai/types';
 import { VIEW_RADIUS, rangesFor, senseWorld, type Sensors } from '../observation/sensors';
 import { NOOP_ACTION, actionToControl, decodeAction } from '../policy/action';
 import type { RulesConfig } from './config';
@@ -76,6 +76,19 @@ export class AgentRuntime {
     this.record = { deaths: 0, deathsBy: { wall: 0, body: 0, headon: 0 }, kills: 0, eaten: 0, maxLength: 0, aliveTicks: 0, boostTicks: 0, decisions: 0, actionCounts: new Array(18).fill(0) };
   }
 
+  /** Commands that will run between `now` and `now + delay`, when a decision made now takes effect. */
+  committed(now: number, delay: number): Committed[] | undefined {
+    if (delay <= 0) return undefined;
+    const out: Committed[] = [];
+    let action = this.held, from = now;
+    for (const q of this.queue) {
+      if (q.tick > from) { out.push({ action, ticks: q.tick - from }); from = q.tick; }
+      action = q.action;
+    }
+    if (now + delay > from) out.push({ action, ticks: now + delay - from });
+    return out;
+  }
+
   get isHuman(): boolean {
     return this.spec.policy === 'human';
   }
@@ -147,7 +160,7 @@ export class Match {
       if (!s.alive) { controls.push({}); continue; }
       if (a.isHuman) { controls.push(this.humanControl); continue; }
       if (decide && a.policy) {
-        const d = a.policy.decide({ world: w, self: s, rng: a.rng, holdTicks: this.decisionInterval, sensors: this.sensorsFor(a.snakeId), prevAction: a.lastDecided,
+        const d = a.policy.decide({ world: w, self: s, rng: a.rng, holdTicks: this.decisionInterval, sensors: this.sensorsFor(a.snakeId), prevAction: a.lastDecided, committed: a.committed(w.tick, this.actionDelay),
           sensing: this.config.sensing === undefined ? undefined : this.sensingRadius });
         a.debug = d.debug;
         a.lastDecided = d.action;

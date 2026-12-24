@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Match } from '../../sim/match';
 import { World } from '../../sim/world';
+import { decodeAction } from '../../policy/action';
 import { sceneFromWorld } from './fromWorld';
 import { ApexPlanner } from './planner';
 import { Scene } from './scene';
@@ -56,5 +57,29 @@ describe('Apex planner', () => {
     const c = Match.fromJSON(JSON.parse(JSON.stringify(a.toJSON())));
     for (let t = 0; t < 150; t++) { a.step(); c.step(); }
     expect(JSON.stringify(c.toJSON())).toBe(JSON.stringify(a.toJSON()));
+  });
+});
+
+describe('Apex under control latency', () => {
+  const cfg = (actionDelay: number) => ({ seed: 5, agents: ['apex', 'mpc', 'greedy'].map((policy) => ({ policy })), actionDelay });
+
+  it('predicts within 0.05 u where the head is when the decision takes effect', () => {
+    const m = new Match(cfg(4));
+    for (let t = 0; t < 90; t++) m.step();
+    const a = m.agents[0], s = m.world.snakes[0];
+    const cmds = a.committed(m.tick, 4)!;
+    expect(cmds.reduce((n, c) => n + c.ticks, 0)).toBe(4);
+    const p = new ApexPlanner();
+    const plan = p.plan(sceneFromWorld(m.world, s, 480, new Scene()), 0, cmds.map((c) => ({ ...decodeAction(c.action), seconds: c.ticks / 30 })));
+    for (let t = 0; t < 4; t++) m.step();
+    const root = p.root;
+    expect(root.x).toBeCloseTo(s.x, 1); expect(root.y).toBeCloseTo(s.y, 1);
+    expect(plan.candidates[plan.best].dead).toBe(false);
+  });
+
+  it('has no committed commands without latency', () => {
+    const m = new Match(cfg(0));
+    for (let t = 0; t < 10; t++) m.step();
+    expect(m.agents[0].committed(m.tick, 0)).toBeUndefined();
   });
 });
