@@ -19,4 +19,3 @@ vision/sessions/
 *.log
 vision/EMERGENCY_STOP
 vision/models/*.pt.tmp
-dist-userscript/

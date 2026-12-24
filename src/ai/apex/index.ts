@@ -24,7 +24,7 @@ export class ApexPolicy implements Policy {
       const path = this.planner.pathOf(c);
       return {
         action: encodeAction(c.turn, c.boost), path, hitTime: c.dead && !c.pruned ? c.deadTime : undefined, hit: c.dead && !c.pruned ? path[path.length - 1] : undefined,
-        cost: { food: c.food + c.kill, collision: c.dead && !c.pruned ? 1000 : c.risk + c.space, clearance: c.clearance, boost: c.boostCost, terminal: c.field, total: c.dead ? -1000 : c.total },
+        cost: { food: c.food + c.kill, collision: c.dead && !c.pruned ? 1000 : c.risk + c.space, clearance: c.clearance, boost: c.boostCost, terminal: c.field, total: c.dead && !c.pruned ? -1000 : c.total },
       };
     });
     const b = p.candidates[p.best], path = candidates[p.best].path;

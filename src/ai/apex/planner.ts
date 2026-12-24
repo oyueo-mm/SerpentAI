@@ -41,7 +41,10 @@ export const BASE_APEX: ApexParams = {
   foodTau: 3, wField: 0.25, fieldLen: 120, contested: 0.5, margin: 18, wClear: 40, wRisk: 0.5, riskTau: 1.2, hostile: 0.2,
   wBoost: 1, wSpace: 0.6, spaceNeed: 160, wKill: 0.5, wWall: 20,
 };
-export const DEFAULT_APEX: ApexParams = BASE_APEX;
+/** Selected on seeds 810000–810023 among 14 variants, confirmed on 830000–830047 (docs/EXPERIMENTS.md §Apex). */
+export const DEFAULT_APEX: ApexParams = {
+  ...BASE_APEX, foodTau: 10, wField: 1.2, fieldLen: 90, contested: 1, margin: 10, wRisk: 0.3, wBoost: 2, wKill: 1.5,
+};
 
 export interface ApexBudget {
   beam: number;
@@ -538,16 +541,18 @@ export class ApexPlanner {
       if (id < 0) c.deadTime = this.deadTime; else beam.push(id);
     }
     let reached = false;
+    const dropped = new Set<ApexCandidate>();
     const quota = Math.max(3, Math.ceil(B.beam / 5));
     const perRoot = new Int32Array(cands.length);
     const bins = new Set<number>();
     for (let d = 1; d < B.segments.length && beam.length; d++) {
-      const kids: number[] = [], last = d === B.segments.length - 1;
+      const kids: number[] = [];
+      const last = d === B.segments.length - 1;
       for (const p of beam) {
         const root = this.nroot[p];
         for (const turn of TURNS) for (let b = 0; b < (s.canBoost ? 2 : 1); b++) {
           const id = this.extend(p, turn, b === 1, B.segments[d], root);
-          if (id < 0) { if (this.deadTime > cands[root].deadTime) cands[root].deadTime = this.deadTime; } else { kids.push(id); if (last && this.nscore[id] > this.bestOf(cands[root])) { cands[root].leaf = id; cands[root].pruned = true; } }
+          if (id < 0) { if (this.deadTime > cands[root].deadTime) cands[root].deadTime = this.deadTime; } else kids.push(id);
         }
       }
       if (!kids.length) {
@@ -558,6 +563,10 @@ export class ApexPlanner {
       }
       kids.sort((a, b) => this.nscore[b] - this.nscore[a] || a - b);
       reached = last;
+      // Best surviving plan per root action so far (kids are sorted): shown for roots the beam drops, never selected.
+      for (const c of cands) c.pruned = false;
+      for (const k of kids) { const c = cands[this.nroot[k]]; if (!c.pruned) { c.pruned = true; c.leaf = k; } }
+      for (const c of dropped) c.pruned = true;
       perRoot.fill(0); bins.clear();
       beam = [];
       const width = last ? B.leaves : B.beam, q = last ? Math.max(2, Math.ceil(B.leaves / 4)) : quota;
@@ -569,6 +578,7 @@ export class ApexPlanner {
         if (bins.has(key)) continue;
         bins.add(key); perRoot[root]++; beam.push(k);
       }
+      for (const k of kids) if (!perRoot[this.nroot[k]]) dropped.add(cands[this.nroot[k]]);
     }
     for (const leaf of beam) {
       const c = cands[this.nroot[leaf]];
@@ -580,14 +590,15 @@ export class ApexPlanner {
           risk: P.wRisk * (200 + s.length) * this.nrisk[leaf], boostCost: P.wBoost * this.nboost[leaf], space, kill, leaf });
       }
     }
+    for (const c of cands) {
+      if (!c.pruned || !c.dead) continue;
+      const l = c.leaf;
+      Object.assign(c, { food: this.nfood[l], field: this.nfield[l], clearance: P.wClear * this.nclear[l], risk: P.wRisk * (200 + s.length) * this.nrisk[l], boostCost: P.wBoost * this.nboost[l], total: this.nscore[l] });
+    }
     let best = 0;
     const value = (c: ApexCandidate) => (c.dead ? -1e9 + c.deadTime * 1e6 : c.total) - 0.02 * Math.abs(c.turn - prevTurn);
     for (let i = 1; i < cands.length; i++) if (value(cands[i]) > value(cands[best])) best = i;
     return { turn: cands[best].turn, boost: cands[best].boost, best, candidates: cands };
-  }
-
-  private bestOf(c: ApexCandidate): number {
-    return c.leaf < 0 ? -Infinity : this.nscore[c.leaf];
   }
 
   /** Head positions along a candidate's best plan (for overlays), valid until the next plan() call. */

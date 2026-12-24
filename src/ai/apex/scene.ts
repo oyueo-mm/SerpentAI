@@ -1,6 +1,6 @@
 /**
- * Engine-independent snapshot of what one snake can see: the only input of the Apex planner. Adapters build it from
- * the simulator (fromWorld.ts) or from any other snake game that exposes the same quantities.
+ * Engine-independent snapshot of what one snake can see: the only input of the Apex planner. It is built from
+ * the simulator by fromWorld.ts.
  * Buffers are reused between decisions; only the first `n…` entries are valid.
  */
 export interface SceneHead {

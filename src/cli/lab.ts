@@ -22,7 +22,7 @@ export const LAB_OPPONENTS: Record<string, string[]> = {
   elite: ['mpc', 'mpc', 'mpc', 'ppo-bc-v1', 'ppo-dagger-v1', 'ppo-random-v1', 'aggressive', 'hybrid', 'apex-base', 'apex-base'],
 };
 
-interface Job { key: number; policy: string; params?: ApexParams; scenario: string; seed: number; steps: number; rules?: string }
+interface Job { key: number; policy: string; params?: ApexParams; scenario: string; seed: number; steps: number; rules?: string; delay?: number }
 interface Done { key: number; info: EpisodeInfo; ms: number }
 
 function arg(name: string, def?: string): string | undefined {
@@ -31,7 +31,7 @@ function arg(name: string, def?: string): string | undefined {
 }
 
 function runJob(j: Job, models: ReturnType<typeof loadModelDir>): Done {
-  const env = new LearnerEnv({ scenario: 'D-mixed', opponents: LAB_OPPONENTS[j.scenario], maxSteps: j.steps, rules: j.rules ? RULE_PROFILES[j.rules] : undefined, learnerPolicy: 'random' }, models);
+  const env = new LearnerEnv({ scenario: 'D-mixed', opponents: LAB_OPPONENTS[j.scenario], maxSteps: j.steps, rules: j.rules ? RULE_PROFILES[j.rules] : undefined, learnerPolicy: 'random', actionDelay: j.delay }, models);
   env.setLearner(j.params ? new ApexPolicy(j.params) : createPolicy(j.policy, models));
   env.reset(j.seed);
   const t0 = performance.now();
@@ -75,7 +75,7 @@ async function evaluate(pool: Pool): Promise<void> {
   const jobs: Job[] = [], meta: { policy: string; scenario: string }[] = [];
   for (const scenario of scen) for (const policy of policies) {
     if (!LAB_OPPONENTS[scenario]) throw new Error(`unknown scenario ${scenario}`);
-    for (let i = 0; i < n; i++) jobs.push({ key: meta.length, policy, params: policy === 'apex' ? params : undefined, scenario, seed: seed + i, steps, rules });
+    for (let i = 0; i < n; i++) jobs.push({ key: meta.length, policy, params: policy === 'apex' ? params : undefined, scenario, seed: seed + i, steps, rules, delay: Number(arg('delay', '0')) });
     meta.push({ policy, scenario });
   }
   const res = await pool.run(jobs);
@@ -84,7 +84,7 @@ async function evaluate(pool: Pool): Promise<void> {
     return {
       ...m, episodes: es.length, return: meanCI(es.map((e) => e.r)), survivalS: meanCI(es.map((e) => e.survivalS), 0), deathRate: wilson(es.filter((e) => e.death).length, es.length),
       maxLength: meanCI(es.map((e) => e.maxLength), 0), eaten: meanCI(es.map((e) => e.eaten), 0), kills: meanCI(es.map((e) => e.kills), 0), msPerStep: meanCI(rs.map((r) => r.ms), 0).mean,
-      deaths: es.reduce((a, e) => { if (e.death) a[e.death] = (a[e.death] ?? 0) + 1; return a; }, {} as Record<string, number>), returns: es.map((e) => e.r),
+      deaths: es.reduce((a, e) => { if (e.death) a[e.death] = (a[e.death] ?? 0) + 1; return a; }, {} as Record<string, number>), runs: es,
     };
   });
   for (const r of report) {
