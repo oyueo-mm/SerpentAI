@@ -4,6 +4,7 @@ import type { Policy } from '../../src/ai/types';
 import { OBS_SIZE, encodeObs } from '../../src/observation/obs';
 import { senseWorld } from '../../src/observation/sensors';
 import { NOOP_ACTION, actionToControl, decodeAction } from '../../src/policy/action';
+import type { RulesConfig } from '../../src/sim/config';
 import { Match, type AgentSpec } from '../../src/sim/match';
 import { Rng } from '../../src/sim/rng';
 
@@ -45,6 +46,8 @@ export interface EnvConfig {
   /** Std of Gaussian noise added to observation features 6.. (condition C); 0 = exact. */
   obsNoise?: number;
   reward?: Partial<RewardConfig>;
+  /** Rule overrides (transfer experiments; default rules-v1). */
+  rules?: Partial<RulesConfig>;
 }
 
 export const SCENARIOS: Record<Scenario, string[]> = {
@@ -131,6 +134,11 @@ export class LearnerEnv {
     this.learnerPolicy = c.learnerPolicy ? makePolicy(c.learnerPolicy, this.models) : null;
   }
 
+  /** Drives the learner with a policy instance that is not in the registry (planner tuning). */
+  setLearner(p: Policy): void {
+    this.learnerPolicy = p;
+  }
+
   get decisionInterval(): number {
     return this.config.decisionInterval ?? 3;
   }
@@ -143,7 +151,7 @@ export class LearnerEnv {
     // 'obstacle' is not a registry id: build the match with placeholders and swap the policies in.
     this.match = new Match({
       seed: this.seed, agents: agents.map((a) => (a.policy === 'obstacle' ? { ...a, policy: 'random' } : a)),
-      rules: { foodTarget: c.foodTarget ?? 1200 }, decisionInterval: this.decisionInterval, actionDelay: c.actionDelay ?? 0, respawn: true, respawnDelay: 2,
+      rules: { foodTarget: 1200, ...c.rules, ...(c.foodTarget !== undefined ? { foodTarget: c.foodTarget } : {}) }, decisionInterval: this.decisionInterval, actionDelay: c.actionDelay ?? 0, respawn: true, respawnDelay: 2,
     }, this.models);
     agents.forEach((a, i) => {
       if (a.policy === 'obstacle') {

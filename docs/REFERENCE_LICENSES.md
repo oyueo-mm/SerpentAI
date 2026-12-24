@@ -16,7 +16,7 @@
 
 ## Slither.io
 
-장르적 아이디어(긴 몸통, 부스트, 죽으면 먹이가 됨)만 참고했습니다. 원작의 코드·이미지·로고는 사용하지 않았고, 실제 Slither.io 서버에 접속하거나 통신 프로토콜을 분석하거나 자동 플레이하는 코드는 **없습니다.** Vision Bridge는 대상 주소를 이 프로젝트의 로컬 빌드와 `https://oyueo-mm.github.io/SerpentAI/`로 제한합니다 (`vision/bridge/runner.py:check_target`, 테스트 포함). 이 프로젝트는 Slither.io 또는 그 운영사와 아무 관계가 없습니다.
+장르적 아이디어(긴 몸통, 부스트, 죽으면 먹이가 됨)만 참고했습니다. 원작의 코드·이미지·로고는 사용하지 않았고, 실제 Slither.io 서버에 접속하거나 자동 플레이하는 코드는 **없습니다.** Vision Bridge는 대상 주소를 이 프로젝트의 로컬 빌드와 `https://oyueo-mm.github.io/SerpentAI/`로 제한합니다 (`vision/bridge/runner.py:check_target`, 테스트 포함). `src/sim/profiles.ts`의 `slither-like` 규칙은 공개 문서([ClitherProject](https://github.com/ClitherProject/Slither.io-Protocol))에 적힌 속도·회전 상수로 만든 오프라인 전이 실험용이며, 서버와는 무관합니다. Slither.io 약관은 봇·스크립트로 서버에 접속하는 것을 금지하므로 실서버 연동은 만들지 않습니다. 이 프로젝트는 Slither.io 또는 그 운영사와 아무 관계가 없습니다.
 
 ## 같은 작성자의 이전 프로젝트
 

@@ -50,6 +50,12 @@ export interface RulesConfig {
   deathPelletSpacingMin: number;
   /** Spatial grid cell size (u). */
   gridCell: number;
+  /**
+   * Optional thickness dependence (absent in rules-v1, whose outcomes it therefore cannot change). With girth
+   * g = r(L) / radiusBase: the cruise speed grows by speedPerGirth · (g − 1) u/s and the turn rate is multiplied by
+   * f + (1 − f) · ((girthMax + 1 − g) / girthMax)², f = turnFloor.
+   */
+  girth?: { max: number; speedPerGirth: number; turnFloor: number };
 }
 
 export const DEFAULT_RULES: Readonly<RulesConfig> = Object.freeze({
@@ -89,6 +95,21 @@ export function makeRules(overrides: Partial<RulesConfig> = {}): RulesConfig {
 /** Body radius (u) for body length L. */
 export function radiusFor(rules: RulesConfig, length: number): number {
   return Math.min(rules.radiusMax, rules.radiusBase * Math.pow(Math.max(length, 1) / rules.startLength, rules.radiusExponent));
+}
+
+/** Speed (u/s) of a snake of length L. */
+export function speedFor(rules: RulesConfig, length: number, boost: boolean): number {
+  const g = rules.girth;
+  if (!g) return boost ? rules.boostSpeed : rules.baseSpeed;
+  return boost ? rules.boostSpeed : rules.baseSpeed + g.speedPerGirth * (radiusFor(rules, length) / rules.radiusBase - 1);
+}
+
+/** Maximum heading change rate (rad/s) of a snake of length L. */
+export function turnRateFor(rules: RulesConfig, length: number): number {
+  const g = rules.girth;
+  if (!g) return rules.maxTurnRate;
+  const k = (g.max + 1 - radiusFor(rules, length) / rules.radiusBase) / g.max;
+  return rules.maxTurnRate * (g.turnFloor + (1 - g.turnFloor) * k * k);
 }
 
 /** Inverse of radiusFor below the cap (used by vision to estimate length from thickness). */

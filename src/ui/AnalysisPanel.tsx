@@ -13,7 +13,7 @@ import { policyName } from './SettingsPanel';
 
 export function policyKind(id: string, models: MlpModelFile[]): { label: string; tone: 'slate' | 'sky' | 'teal' | 'violet' } {
   if (id === 'human') return { label: t.policyKind.human, tone: 'slate' };
-  if (id === 'mpc' || id === 'mpc-lite') return { label: t.policyKind.mpc, tone: 'teal' };
+  if (id === 'apex' || id === 'mpc' || id === 'mpc-lite') return { label: t.policyKind.mpc, tone: 'teal' };
   const m = models.find((x) => x.id === id);
   if (m) return { label: `${t.policyKind.learned} · ${m.algo.toUpperCase()}`, tone: 'violet' };
   return { label: t.policyKind.heuristic, tone: 'sky' };

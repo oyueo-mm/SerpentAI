@@ -29,7 +29,7 @@ export interface UiSettings {
 export const DEFAULT_UI: UiSettings = { speed: 1, debug: { ...NO_DEBUG }, labels: true, rightOpen: false, settingsOpen: false };
 
 export function defaultArena(mode: 'play' | 'watch', learned: string[] = []): ArenaSettings {
-  const bots: Record<string, number> = { random: 1, greedy: 2, survival: 2, aggressive: 2, potential: 2, hybrid: 2, mpc: 2 };
+  const bots: Record<string, number> = { random: 1, greedy: 2, survival: 2, aggressive: 2, potential: 2, hybrid: 2, mpc: 2, apex: 1 };
   for (const id of learned.slice(0, 2)) bots[id] = 1;
   return { seed: mode === 'play' ? 1 : 7, bots, foodTarget: DEFAULT_RULES.foodTarget, decisionInterval: 3, respawn: true, sensing: SENSING_DEFAULT };
 }

@@ -27,6 +27,17 @@ export const SHIFT_THEME: Theme = {
   shadow: true,
 };
 
+/** Dark presentation look (README recordings). */
+export const NIGHT_THEME: Theme = {
+  ...DEFAULT_THEME,
+  background: '#0b1220',
+  grid: '#16213a',
+  wall: '#050914',
+  wallEdge: '#334155',
+  snakes: DEFAULT_THEME.snakes.map((_, i) => hsl((i * 137.5 + 165) % 360, 0.8, 0.56)),
+  pellets: DEFAULT_THEME.pellets.map((_, i) => hsl((i * 45 + 20) % 360, 0.9, 0.66)),
+};
+
 /** Diagnostic variant: the shifted colours with physical body thickness and no shadow. */
 export const SHIFT_THIN_THEME: Theme = { ...SHIFT_THEME, thickness: 1, shadow: false };
 
@@ -51,6 +62,7 @@ export function randomTheme(seed: number): Theme {
 export function themeFromParam(p: string | null): Theme {
   if (!p || p === 'default') return DEFAULT_THEME;
   if (p === 'shift') return SHIFT_THEME;
+  if (p === 'night') return NIGHT_THEME;
   if (p === 'shift-thin') return SHIFT_THIN_THEME;
   const m = /^rand:(\d+)$/.exec(p);
   if (m) return randomTheme(Number(m[1]));

@@ -62,7 +62,7 @@ export function Arena({ mode, models, active }: Props) {
   const fileInput = useRef<HTMLInputElement>(null);
   const started = useRef(false);
 
-  const focusFor = (a: ArenaSettings) => (mode === 'play' ? 0 : Math.max(0, toMatchConfig(mode, a).agents.findIndex((x) => x.policy === 'mpc')));
+  const focusFor = (a: ArenaSettings) => (mode === 'play' ? 0 : Math.max(0, toMatchConfig(mode, a).agents.findIndex((x) => x.policy === 'apex')));
 
   const start = useCallback((a: ArenaSettings) => {
     const focus = focusFor(a);

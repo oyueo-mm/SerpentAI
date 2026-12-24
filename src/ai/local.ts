@@ -1,6 +1,6 @@
 import { distPointSegSq, integrateArc } from '../geometry/geom';
 import { VIEW_RADIUS } from '../observation/sensors';
-import { radiusFor } from '../sim/config';
+import { radiusFor, speedFor, turnRateFor } from '../sim/config';
 import type { Pellet, Snake, World } from '../sim/world';
 
 /**
@@ -111,9 +111,9 @@ export function rollout(world: World, self: Snake, heads: PredictedHead[], pelle
     const t = i * spec.step;
     const turn = spec.turn2 !== undefined && (t - spec.step) >= (spec.switchTime ?? Infinity) ? spec.turn2 : spec.turn;
     const boosting = spec.boost && L > R.boostMinLength;
-    const v = boosting ? R.boostSpeed : R.baseSpeed;
+    const v = speedFor(R, L, boosting);
     const px = x, py = y;
-    integrateArc(x, y, th, v, turn * R.maxTurnRate, spec.step, tmp);
+    integrateArc(x, y, th, v, turn * turnRateFor(R, L), spec.step, tmp);
     x = tmp[0]; y = tmp[1]; th = tmp[2];
     if (boosting) {
       const nl = Math.max(R.boostMinLength, L - R.boostCost * spec.step);
@@ -123,9 +123,12 @@ export function rollout(world: World, self: Snake, heads: PredictedHead[], pelle
     path.push([x, y]);
     // Food swept by the mouth on this step.
     const lim0 = r + R.eatReach;
+    const far = v * spec.step + lim0;
     for (const p of pellets) {
-      if (eaten.has(p.id)) continue;
       const lim = lim0 + p.r;
+      // Cheap conservative reject (no effect on the result): the swept segment is at most v·step long.
+      if (Math.abs(p.x - x) > far + p.r || Math.abs(p.y - y) > far + p.r) continue;
+      if (eaten.has(p.id)) continue;
       if (distPointSegSq(p.x, p.y, px, py, x, y) < lim * lim) { eaten.add(p.id); food += p.value; }
     }
     const c = clearanceAt(world, self, x, y, r, heads, t, spec.view);
