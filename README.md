@@ -9,7 +9,7 @@
 ![OpenCV](https://img.shields.io/badge/OpenCV-5C3EE8?logo=opencv&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0d9488)](LICENSE)
 
-### [🎮 지금 플레이](https://oyueo-mm.github.io/SerpentAI/#play) &nbsp;·&nbsp; [👀 AI 관전](https://oyueo-mm.github.io/SerpentAI/#watch) &nbsp;·&nbsp; [🏆 토너먼트](https://oyueo-mm.github.io/SerpentAI/#tournament) &nbsp;·&nbsp; [🧪 실험실](https://oyueo-mm.github.io/SerpentAI/#lab)
+### [🎮 지금 플레이](https://oyueo-mm.github.io/SerpentAI/#play) &nbsp;·&nbsp; [👀 AI 관전](https://oyueo-mm.github.io/SerpentAI/#watch) &nbsp;·&nbsp; [🧬 진화 연구소](https://oyueo-mm.github.io/SerpentAI/#evolution) &nbsp;·&nbsp; [🏆 토너먼트](https://oyueo-mm.github.io/SerpentAI/#tournament)
 
 설치 없이 브라우저에서 바로 AI와 겨뤄 보세요.
 
@@ -23,11 +23,26 @@
 
 | | |
 |---|---|
-| 🧠 **13가지 AI** | 휴리스틱 6종, 탐색 2종(MPC·Apex), 모방학습 2종, 강화학습(PPO) 3종이 같은 규칙으로 겨룹니다 |
+| 🧠 **15가지 AI** | 휴리스틱 6종, 탐색 4종(MPC·Apex와 생존형·사냥꾼 Apex), 모방학습 2종, 강화학습(PPO) 3종이 같은 규칙으로 겨룹니다 |
+| 🏟️ **아홉 개의 경기장** | 먹이가 넘치는 들판부터 사냥꾼과 단둘이 갇히는 링까지, 난이도 다섯 단계 |
+| 🧬 **스스로 하는 진화** | 생존·점수·사냥을 맡은 세 AI가 극한 환경에서 서로를 상대로 겨루고, 새 시드에서 확실히 이긴 도전자만 자리를 물려받습니다 |
 | 🏆 **새 1위 Apex** | 새 시드 100판에서 기존 1위 MPC보다 점수 21% 높음, 사망률 9% → 5% |
 | 👁️ **픽셀만 보고 플레이** | 엔진 상태 없이 화면 캡처 → 컴퓨터 비전 → 신경망 → 마우스·키보드로 조작 |
 | 🔬 **속이 보이는 AI** | 지렁이를 클릭하면 후보 계획, 비용표, 행동 확률, 감지 범위를 실시간으로 표시 |
 | 🎯 **완전한 재현성** | 같은 시드와 입력이면 비트 단위로 같은 경기. Python 독립 구현과도 일치 |
+
+## 🏟️ 경기장을 고르세요
+
+<img src="docs/assets/arenas.jpg" alt="난이도별 경기장 아홉 개를 고르는 화면" width="100%">
+
+<table>
+<tr>
+<td width="69%" valign="top"><img src="docs/assets/watch.jpg" alt="Apex가 검토 중인 경로와 비용표를 보여 주는 관전 화면" width="100%"><br><sub><b>AI의 머릿속</b> · 지금 검토 중인 경로와 점수를 그대로 보여 줍니다. 파란 선이 고른 경로입니다.</sub></td>
+<td width="31%" valign="top"><img src="docs/assets/mobile.jpg" alt="모바일 플레이 화면" width="100%"><br><sub><b>모바일</b> · 조이스틱과 부스트 버튼</sub></td>
+</tr>
+</table>
+
+<!-- evolution -->
 
 ## 🏆 누가 가장 강한가
 
@@ -110,6 +125,7 @@ flowchart LR
 - **P**: 일시정지 · **.**: 한 틱 진행 · 독(dock)의 슬라이더: 로그 스케일 배속(0.1×–64×, 1× 복귀, MAX). 목표 배속과 실제 배속을 따로 표시
 - **카메라** (독의 `추적 / 자유 / 전체`): 우클릭 또는 휠 클릭 드래그로 이동(자유 카메라), 휠로 확대·축소, **F**로 추적 복귀. 모바일은 한 손가락 끌기로 이동, 두 손가락으로 확대. 카메라 입력은 조향과 분리되어 있고(드래그 중에는 조향 방향 고정), 지렁이 선택·배속 변경으로 시점이 초기화되지 않습니다. 카메라는 그림만 바꾸며 게임과 AI의 입력에는 영향이 없습니다
 - **모바일**: 왼쪽 조이스틱(방향) + 오른쪽 부스트 버튼
+- **경기장**: 독의 산 모양 버튼으로 아홉 경기장 중에서 선택 · 오른쪽 위 버튼으로 밤/낮 테마 전환
 - 설정 패널에서 AI 구성·시드·먹이 양·결정 주기를 바꾸고, 경기 상태를 파일로 저장·불러오기
 
 ## 🚀 실행
@@ -154,10 +170,11 @@ node dist-node/lab.mjs eval --policy apex,mpc --scenarios D-mixed --episodes 24
 |---|---|
 | **직접 플레이** | 사람이 지렁이를 조작해 AI들과 경쟁 |
 | **AI 관전** | 휴리스틱·MPC·학습 모델이 경쟁. 지렁이를 클릭하면 판단 근거(MPC 후보 궤적·비용표, 학습 모델의 행동 확률)를 표시. 디버그 그래픽(충돌 캡슐, 중심선, 회전 반경, 공간 해시 격자, 광선 위험도, 예측 경로, 실제 이동 경로, **AI 시야: 360° 감지 범위와 감지되지 않는 영역**). 사람이 보는 화면과 AI 감지 범위의 차이는 [`docs/OBSERVATION_ACTION.md`](docs/OBSERVATION_ACTION.md#사용자가-보는-화면-vs-ai가-감지하는-범위) |
+| **진화 연구소** | 역할별 진화 기록(도전·교체)과 극한 환경별 성적(95% CI) |
 | **토너먼트** | 사전 계산 결과(95% CI) + 브라우저에서 직접 실행 |
 | **강화학습 실험실** | 전문가 데이터 구성, BC·DAgger 라운드, PPO 학습 곡선(같은 스텝 비교), 커리큘럼 관문, Supervisor 기록, 최종 평가와 일반화, 배포 모델 |
 | **화면 인식** | 기록된 Vision 세션의 읽기 전용 Studio 재생(프레임 + 인식 결과 + 관측 벡터 + 행동 확률 + 지연), 고전 CV vs CNN 정확도, 로컬 Vision Runner 제어(Start/Stop/Emergency Stop) |
-| **Calibration** | Sim-to-Visual 조건 A–F 비교, 제어 루프 지연 구성, 인식 오차, 지연·잡음 민감도, 오차가 큰 상황 |
+| **화면 보정** | Sim-to-Visual 조건 A–F 비교, 제어 루프 지연 구성, 인식 오차, 지연·잡음 민감도, 오차가 큰 상황 |
 
 </details>
 

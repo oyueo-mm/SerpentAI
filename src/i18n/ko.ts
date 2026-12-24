@@ -16,7 +16,7 @@ export const ko = {
     tournament: '토너먼트',
     lab: '강화학습',
     vision: '화면 인식',
-    calibration: 'Calibration',
+    calibration: '화면 보정',
   },
   dock: {
     play: '재생',

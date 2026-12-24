@@ -23,7 +23,7 @@ export function TouchControls({ state }: { state: MutableRefObject<{ heading: nu
   const setB = (v: boolean) => { setBoost(v); state.current.boost = v; };
 
   return (
-    <div className="touch-controls pointer-events-none absolute inset-x-0 bottom-3 z-20 flex items-end justify-between px-5">
+    <div className="touch-controls pointer-events-none absolute inset-x-0 bottom-12 z-20 flex items-end justify-between px-5">
       <div
         ref={base} data-testid="joystick" aria-label={t.controls.touch}
         className="pointer-events-auto relative h-28 w-28 touch-none rounded-full border border-slate-300/80 bg-white/60 shadow-sm backdrop-blur"

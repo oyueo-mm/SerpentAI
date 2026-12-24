@@ -25,7 +25,7 @@ export function CalibrationView() {
   const order = ['A', 'B', 'C', 'D', 'E', 'F'].filter((k) => d?.conditions[k]);
   const vis = ['D', 'E', 'F'].filter((k) => d?.measured[k]);
   return (
-    <Page title="Calibration · Sim-to-Visual" intro={<>같은 학습 정책을 같은 시드·같은 상대로 여섯 조건에서 평가해, 성능 저하가 <b>인식 오차</b> 때문인지 <b>제어 지연</b> 때문인지 분리합니다. B의 지연과 C의 잡음 크기는 E에서 실제로 측정한 값으로 정합니다. 화면 인식이 개입하면 경기 진행이 갈라지므로 시점별 일대일 대응은 가정하지 않고, 시드별 결과만 짝지어 비교합니다.</>}>
+    <Page title="화면 보정 · Sim-to-Visual" intro={<>같은 학습 정책을 같은 시드·같은 상대로 여섯 조건에서 평가해, 성능 저하가 <b>인식 오차</b> 때문인지 <b>제어 지연</b> 때문인지 분리합니다. B의 지연과 C의 잡음 크기는 E에서 실제로 측정한 값으로 정합니다. 화면 인식이 개입하면 경기 진행이 갈라지므로 시점별 일대일 대응은 가정하지 않고, 시드별 결과만 짝지어 비교합니다.</>}>
       {d ? (
         <>
           <div className="flex flex-wrap gap-2"><Badge tone="violet">정책 {d.model}</Badge><Badge>시드 {d.seeds[0]}–{d.seeds[d.seeds.length - 1]}</Badge><Badge>측정 지연 {fmt(d.derived.delayMs, 0)} ms ≈ {d.derived.delayTicks}틱</Badge><Badge>측정 관측 잡음 σ ≈ {fmt(d.derived.obsNoiseSigma, 3)}</Badge></div>
