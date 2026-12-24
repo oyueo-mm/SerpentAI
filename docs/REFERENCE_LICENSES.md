@@ -39,3 +39,7 @@ UI 디자인 원칙(화이트 기반, 한국어 UI, 접이식 패널, 로그 스
 | Playwright for Python | Apache-2.0 | 브라우저 캡처·입력 |
 
 충돌 거리 함수 `segSegDistSq`는 Ericson, *Real-Time Collision Detection* (2005) §5.1.9의 공개 알고리즘을 구현한 것입니다.
+
+## Cobrinha (online/)
+
+`online/public`과 `online/src/room.js`는 [DanielCooding/joguinho-da-cobra](https://github.com/DanielCooding/joguinho-da-cobra)(MIT, © 2026 Proooxz, 커밋 `856ebd8`)를 수정한 것입니다. 원문 라이선스는 `online/LICENSE-cobrinha`에 있습니다.

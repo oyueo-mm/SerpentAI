@@ -22,6 +22,8 @@ export function sceneFromWorld(world: World, self: Snake, view: number, s: Scene
     const r = radiusFor(R, o.length), b = o.body, n = b.vertexCount;
     const reach = view + r, reach2 = reach * reach;
     const cruise = speedFor(R, o.length, false);
+    // Growth that is not filled in yet: the tail stands still until the body has reached its new length.
+    const pending = Math.max(0, o.length - b.totalLength(o.x, o.y));
     // Walk tail → head merging STRIDE engine segments (6 u each) into one capsule.
     let px = b.vx(0), py = b.vy(0), arc = 0;
     for (let i = STRIDE; ; i += STRIDE) {
@@ -29,7 +31,7 @@ export function sceneFromWorld(world: World, self: Snake, view: number, s: Scene
       const x = last ? o.x : b.vx(i), y = last ? o.y : b.vy(i);
       const dx = x - self.x, dy = y - self.y;
       arc += Math.hypot(x - px, y - py);
-      if (dx * dx + dy * dy < reach2) s.addSegment(o.id, px, py, x, y, r, arc / cruise);
+      if (dx * dx + dy * dy < reach2) s.addSegment(o.id, px, py, x, y, r, (pending + arc) / cruise);
       px = x; py = y;
       if (last) break;
     }

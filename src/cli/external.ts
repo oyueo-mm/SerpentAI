@@ -11,7 +11,7 @@ import { SlitherVsPilot, type GameSnake, type GameState } from '../external/slit
 import { Rng } from '../sim/rng';
 import { meanCI, wilson } from '../sim/stats';
 
-interface Job { seed: number; bots: number; seconds: number; who: 'apex' | 'own-bot'; params?: Partial<ApexParams> }
+interface Job { seed: number; bots: number; seconds: number; who: 'apex' | 'own-bot'; params?: Partial<ApexParams>; view?: number }
 interface Result extends Job { survivalS: number; died: boolean; cause: string | null; length: number; peak: number; kills: number; rankAt: number; planMs: number;
   /** Age (s) of the snake whose body killed us: the game spawns bots anywhere, also on top of the player. */
   killerAgeS: number | null; doomedS: number; radius: number; killerHeadDist: number | null }
@@ -25,7 +25,7 @@ function play(j: Job): Result {
   const canvas = { getContext: () => ({}), addEventListener: noop, width: 1440, height: 900 };
   const e = new GameEngine(canvas, noop, noop) as Engine, dt = 1 / 60;
   e.initGame(j.bots, 'hard');
-  const me = e.player!, pilot = new SlitherVsPilot({ ...DEFAULT_APEX, ...j.params });
+  const me = e.player!, pilot = new SlitherVsPilot({ ...DEFAULT_APEX, ...j.params }, j.view);
   let kills = 0, cause: string | null = null, t = 0, killerAgeS: number | null = null, killerHeadDist: number | null = null;
   const born = new Map<string, number>();
   const near = (o: GameSnake, s: GameSnake) => Math.min(Math.hypot(o.head.x - s.head.x, o.head.y - s.head.y), ...o.path.map((p) => Math.hypot(p.x - s.head.x, p.y - s.head.y)));
@@ -63,9 +63,9 @@ const arg = (n: string, d: string) => { const i = process.argv.indexOf(`--${n}`)
 
 if (isMainThread) {
   const games = Number(arg('games', '24')), bots = Number(arg('bots', '20')), seconds = Number(arg('seconds', '300')), seed = Number(arg('seed', '1'));
-  const players = arg('who', 'apex,own-bot').split(',') as Job['who'][], params = JSON.parse(arg('params', '{}')) as Partial<ApexParams>;
+  const players = arg('who', 'apex,own-bot').split(',') as Job['who'][], params = JSON.parse(arg('params', '{}')) as Partial<ApexParams>, view = Number(arg('view', '480'));
   const jobs: Job[] = [];
-  for (let i = 0; i < games; i++) for (const who of players) jobs.push({ seed: seed + i, bots, seconds, who, params });
+  for (let i = 0; i < games; i++) for (const who of players) jobs.push({ seed: seed + i, bots, seconds, who, params, view });
   const out: Result[] = [];
   let next = 0;
   await Promise.all(Array.from({ length: Math.min(availableParallelism(), jobs.length) }, () => new Promise<void>((ok, bad) => {
@@ -82,7 +82,7 @@ if (isMainThread) {
     console.log(`${who.padEnd(8)} survival ${f(s.survivalS)} s  deaths ${(s.deathRate.mean * 100).toFixed(0)}%  peak length ${f(s.peakLength)}  kills ${f(s.kills)}  #1 at end ${s.firstAtEnd}/${r.length}  ${JSON.stringify(s.causes)} plan ${s.planMs.toFixed(1)} ms`);
     return s;
   });
-  if (arg('out', '')) writeFileSync(arg('out', ''), JSON.stringify({ game: 'adylevy/slither-vs-bots', bots, seconds, seeds: [seed, seed + games - 1], params, summary, runs: out }, null, 1));
+  if (arg('out', '')) writeFileSync(arg('out', ''), JSON.stringify({ game: 'adylevy/slither-vs-bots', bots, seconds, seeds: [seed, seed + games - 1], params, view, summary, runs: out }, null, 1));
 } else {
   parentPort!.on('message', (j: Job) => parentPort!.postMessage(play(j)));
 }

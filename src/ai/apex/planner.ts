@@ -17,6 +17,10 @@ export interface ApexParams {
   foodTau: number;
   /** Weight and length scale (u) of the food field beyond the plan. */
   wField: number; fieldLen: number;
+  /** Second, long-range food field: weight and length scale (u). Leads the way when nothing is close. */
+  wFar: number; farLen: number;
+  /** The fields are read this far (u) ahead of the end of the plan: food behind the head costs a U-turn. */
+  lead: number;
   /** Multiplier for food an opponent can reach first. */
   contested: number;
   /** Soft clearance margin (u) and its cost per second at contact. */
@@ -30,6 +34,8 @@ export interface ApexParams {
   wBoost: number;
   /** Cost of ending without free territory; territory (cells) considered enough. */
   wSpace: number; spaceNeed: number;
+  /** Thicker snakes need more room: territory counts relative to spaceNeed · (r / 12)^spaceGrow. */
+  spaceGrow: number;
   /** Fraction of a trapped opponent's remains counted as gain. */
   wKill: number;
   /** Cost of ending next to the wall. */
@@ -38,8 +44,8 @@ export interface ApexParams {
 
 /** Hand-set starting point of the tuning. */
 export const BASE_APEX: ApexParams = {
-  foodTau: 3, wField: 0.25, fieldLen: 120, contested: 0.5, margin: 18, wClear: 40, wRisk: 0.5, riskTau: 1.2, hostile: 0.2,
-  wBoost: 1, wSpace: 0.6, spaceNeed: 160, wKill: 0.5, wWall: 20,
+  foodTau: 3, wField: 0.25, fieldLen: 120, wFar: 0, farLen: 300, lead: 0, contested: 0.5, margin: 18, wClear: 40, wRisk: 0.5, riskTau: 1.2, hostile: 0.2,
+  wBoost: 1, wSpace: 0.6, spaceNeed: 160, spaceGrow: 0, wKill: 0.5, wWall: 20,
 };
 /** Selected on seeds 810000–810023 among 14 variants, confirmed on 830000–830047 (docs/EXPERIMENTS.md §Apex). */
 export const DEFAULT_APEX: ApexParams = {
@@ -95,7 +101,7 @@ export class ApexPlanner {
   private seenNo = 0;
   private ox = 0; private oy = 0;
   private FN = 0; private fHead = new Int32Array(0); private fNext = new Int32Array(1024); private fEff = new Float64Array(1024);
-  private GN = 0; private field = new Float64Array(0);
+  private GN = 0; private field = new Float64Array(0); private far = new Float64Array(0);
   // node pool
   private cap = 0; private n = 0;
   private nx!: Float64Array; private ny!: Float64Array; private nh!: Float64Array; private nt!: Float64Array;
@@ -106,11 +112,12 @@ export class ApexPlanner {
   /** Per-node bitset of eaten pellets. */
   private bits = new Int32Array(0); private words = 0;
   /** Lookup tables: exp(−4i / fieldLen), and per plan step exp(−t / foodTau), exp(−t / riskTau). */
-  private readonly expField: Float64Array; private readonly expFood: Float64Array; private readonly expRisk: Float64Array;
+  private readonly expField: Float64Array; private readonly expFar: Float64Array; private readonly expFood: Float64Array; private readonly expRisk: Float64Array;
   private s!: Scene;
 
   constructor(readonly params: ApexParams = DEFAULT_APEX, readonly budget: ApexBudget = DEFAULT_BUDGET) {
     this.expField = Float64Array.from({ length: 1024 }, (_, i) => Math.exp((-4 * i) / params.fieldLen));
+    this.expFar = Float64Array.from({ length: 1024 }, (_, i) => Math.exp((-4 * i) / params.farLen));
     this.expFood = Float64Array.from({ length: 128 }, (_, i) => Math.exp((-i * DT) / params.foodTau));
     this.expRisk = Float64Array.from({ length: 128 }, (_, i) => Math.exp((-i * DT) / params.riskTau));
   }
@@ -125,7 +132,7 @@ export class ApexPlanner {
       this.arrive = new Float32Array(M); this.ownBlock = new Uint8Array(M); this.queue = new Int32Array(M * 4); this.seen = new Int32Array(M);
       this.stampNo = 0; this.seenNo = 0;
       this.FN = Math.ceil((2 * view) / FCELL); this.fHead = new Int32Array(this.FN * this.FN);
-      this.GN = Math.ceil((2 * view) / GCELL); this.field = new Float64Array(this.GN * this.GN);
+      this.GN = Math.ceil((2 * view) / GCELL); this.field = new Float64Array(this.GN * this.GN); this.far = new Float64Array(this.GN * this.GN);
     }
     const cap = 1 + 18 + this.budget.beam * 10 * this.budget.segments.length + 64;
     if (cap > this.cap) {
@@ -322,8 +329,13 @@ export class ApexPlanner {
       const gx = Math.max(0, Math.min(GN - 1, Math.floor((x - this.ox) / GCELL))), gy = Math.max(0, Math.min(GN - 1, Math.floor((y - this.oy) / GCELL)));
       field[gy * GN + gx] += this.fEff[i];
     }
-    // Separable exponential kernel exp(−(|dx| + |dy|) / fieldLen).
-    const a = Math.exp(-GCELL / P.fieldLen), tmp = new Float64Array(GN);
+    if (P.wFar > 0) { this.far.set(field); this.blur(this.far, P.farLen); }
+    this.blur(field, P.fieldLen);
+  }
+
+  /** Separable exponential kernel exp(−(|dx| + |dy|) / len). */
+  private blur(field: Float64Array, len: number): void {
+    const { GN } = this, a = Math.exp(-GCELL / len), tmp = new Float64Array(GN);
     for (let pass = 0; pass < 2; pass++) {
       const st = pass ? GN : 1, ln = pass ? 1 : GN;
       for (let l = 0; l < GN; l++) {
@@ -335,8 +347,8 @@ export class ApexPlanner {
     }
   }
 
-  private fieldAt(x: number, y: number): number {
-    const { GN, field } = this;
+  private fieldAt(field: Float64Array, x: number, y: number): number {
+    const { GN } = this;
     const gx = Math.max(0, Math.min(GN - 1.001, (x - this.ox) / GCELL - 0.5)), gy = Math.max(0, Math.min(GN - 1.001, (y - this.oy) / GCELL - 0.5));
     const i = Math.floor(gx), j = Math.floor(gy), u = gx - i, v = gy - j, c = j * GN + i;
     return (field[c] * (1 - u) + field[c + 1] * u) * (1 - v) + (field[c + GN] * (1 - u) + field[c + GN + 1] * u) * v;
@@ -351,7 +363,7 @@ export class ApexPlanner {
     let x = this.nx[parent], y = this.ny[parent], h = this.nh[parent], t = this.nt[parent];
     let food = this.nfood[parent], clear = this.nclear[parent], risk = this.nrisk[parent], bcost = this.nboost[parent];
     this.eatAt[id] = this.eatenLen;
-    let eatN = 0, gone = 0;
+    let eatN = 0, gone = 0, goneFar = 0;
     const { bits, words } = this, bw = id * words;
     for (let w = 0, pw = parent * words; w < words; w++) bits[bw + w] = bits[pw + w];
     const step0 = Math.round(t / DT), fNext = this.fNext, fx = s.fx, fy = s.fy, fr = s.fr;
@@ -398,24 +410,27 @@ export class ApexPlanner {
     this.eatN[id] = eatN;
     this.nx[id] = x; this.ny[id] = y; this.nh[id] = h; this.nt[id] = t; this.nturn[id] = turn; this.nb[id] = boost ? 1 : 0; this.nparent[id] = parent; this.nroot[id] = root;
     this.nfood[id] = food; this.nclear[id] = clear; this.nrisk[id] = risk; this.nboost[id] = bcost;
+    const lx = x + Math.cos(h) * P.lead, ly = y + Math.sin(h) * P.lead;
     // The food field must not promise pellets this plan already ate.
     for (let p = id; p >= 0; p = this.nparent[p]) {
       for (let j = 0; j < this.eatN[p]; j++) {
         const f = this.eaten[this.eatAt[p] + j];
-        gone += this.fEff[f] * this.expField[(Math.abs(fx[f] - x) + Math.abs(fy[f] - y)) >> 2];
+        const q = (Math.abs(fx[f] - lx) + Math.abs(fy[f] - ly)) >> 2;
+        gone += this.fEff[f] * this.expField[q];
+        if (P.wFar > 0) goneFar += this.fEff[f] * this.expFar[q];
       }
     }
     const wall = s.wallDist(x, y);
-    const field = P.wField * Math.max(0, this.fieldAt(x, y) - gone) * this.expFood[step0 + steps] - (wall < 120 ? P.wWall * (1 - wall / 120) : 0);
+    const near = P.wField * Math.max(0, this.fieldAt(this.field, lx, ly) - gone), far = P.wFar > 0 ? P.wFar * Math.max(0, this.fieldAt(this.far, lx, ly) - goneFar) : 0;
+    const field = (near + far) * this.expFood[step0 + steps] - (wall < 120 ? P.wWall * (1 - wall / 120) : 0);
     this.nfield[id] = field;
     this.nscore[id] = food + field - P.wClear * clear - P.wRisk * (200 + s.length) * risk - P.wBoost * bcost;
     return id;
   }
 
   /** Free territory (cells, capped) reachable from a leaf before any opponent. */
-  private territory(leaf: number): number {
+  private territory(leaf: number, need: number): number {
     const { s, N, dist, arrive, queue, seen } = this;
-    const need = this.params.spaceNeed;
     const c0 = this.cellOf(this.nx[leaf], this.ny[leaf]);
     if (c0 < 0) return need;
     const no = ++this.seenNo, t0 = this.nt[leaf], dt = (CELL * 1.13) / s.cruise;
@@ -608,9 +623,10 @@ export class ApexPlanner {
       }
       for (const k of kids) if (!perRoot[this.nroot[k]]) dropped.add(cands[this.nroot[k]]);
     }
+    const need = Math.min(this.N * this.N / 3, Math.round(P.spaceNeed * (s.r / 12) ** P.spaceGrow));
     for (const leaf of beam) {
       const c = cands[this.nroot[leaf]];
-      const room = this.territory(leaf) / P.spaceNeed;
+      const room = this.territory(leaf, need) / need;
       const space = P.wSpace * (200 + s.length) * (1 - room) * (1 - room), kill = this.killValue(leaf);
       const total = this.nscore[leaf] - space + kill;
       if (reached && (c.dead || total > c.total)) {

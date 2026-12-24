@@ -24,7 +24,7 @@ export const VIEW = 480;
 const HIT = 0.9;
 const turnRate = (s: GameSnake) => TURN * (1 - (s.radius - 12) / 100);
 
-export function sceneFromGame(g: GameState, omega: (s: GameSnake) => number, s: Scene): Scene {
+export function sceneFromGame(g: GameState, omega: (s: GameSnake) => number, s: Scene, view = VIEW): Scene {
   const me = g.player!;
   s.reset();
   s.id = 0; s.x = me.head.x; s.y = me.head.y; s.heading = me.angle; s.r = me.radius; s.length = me.targetLength * PX;
@@ -34,12 +34,12 @@ export function sceneFromGame(g: GameState, omega: (s: GameSnake) => number, s: 
   s.eatReach = 0;
   // A dead snake leaves a 20-point pellet every 30 path points (75 u): ~2.1 × its length.
   s.deathDrop = 2.1;
-  s.view = VIEW;
+  s.view = view;
   s.arena = { kind: 'square', size: ARENA };
   const slack = (HIT - 1) * me.radius; // foreign bodies: distance to centreline − 0.9 r = (distance − slack) − r
   g.snakes.forEach((o, i) => {
     if (o.dead) return;
-    const id = o === me ? 0 : i + 1, P = o.path, reach = VIEW + 20;
+    const id = o === me ? 0 : i + 1, P = o.path, reach = view + 20;
     // While a snake still has growth to fill in, its tail stands still.
     let total = Math.hypot(P[0].x - o.head.x, P[0].y - o.head.y);
     for (let k = 1; k < P.length; k++) total += Math.hypot(P[k].x - P[k - 1].x, P[k].y - P[k - 1].y);
@@ -52,12 +52,12 @@ export function sceneFromGame(g: GameState, omega: (s: GameSnake) => number, s: 
       if (Math.hypot(q.x - me.head.x, q.y - me.head.y) < reach) s.addSegment(id, px, py, q.x, q.y, slack, (pending + arc) / CRUISE);
       px = q.x; py = q.y; seg = 0;
     }
-    if (o === me || Math.hypot(o.head.x - me.head.x, o.head.y - me.head.y) > VIEW) return;
+    if (o === me || Math.hypot(o.head.x - me.head.x, o.head.y - me.head.y) > view) return;
     s.heads.push({ id, x: o.head.x, y: o.head.y, heading: o.angle, omega: omega(o), speed: o.boosting ? BOOST : CRUISE, boostSpeed: o.boostEnergy > 5 ? BOOST : CRUISE,
       turnRate: turnRate(o), r: slack, length: o.targetLength * PX, headR: o.radius, hitR: HIT * o.radius });
   });
   for (const p of g.pellets) {
-    if (!p.consumed && Math.hypot(p.x - me.head.x, p.y - me.head.y) < VIEW) s.addFood(p.x, p.y, p.value * PX, p.radius);
+    if (!p.consumed && Math.hypot(p.x - me.head.x, p.y - me.head.y) < view) s.addFood(p.x, p.y, p.value * PX, p.radius);
   }
   return s;
 }
@@ -70,7 +70,7 @@ export class SlitherVsPilot {
   private clock = Infinity;
   private turn = 0;
   private boost = false;
-  constructor(params: ApexParams = DEFAULT_APEX) { this.planner = new ApexPlanner(params); }
+  constructor(params: ApexParams = DEFAULT_APEX, private readonly view = VIEW) { this.planner = new ApexPlanner(params); }
 
   planMs = 0; plans = 0;
   /** Consecutive decisions in which every plan collided. */
@@ -88,7 +88,7 @@ export class SlitherVsPilot {
         const d = Math.atan2(Math.sin(o.angle - a), Math.cos(o.angle - a)), m = turnRate(o);
         return Math.max(-m, Math.min(m, d / span));
       };
-      const p = this.planner.plan(sceneFromGame(g, om, this.scene), this.turn);
+      const p = this.planner.plan(sceneFromGame(g, om, this.scene, this.view), this.turn);
       this.turn = p.turn; this.boost = p.boost;
       this.doomed = p.candidates[p.best].dead ? this.doomed + 1 : 0;
       this.last = new Map(g.snakes.map((o) => [o.id, o.angle]));

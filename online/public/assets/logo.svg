@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Cobrinha">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="75%">
+      <stop offset="0%" stop-color="#1b2c52"/>
+      <stop offset="60%" stop-color="#101b36"/>
+      <stop offset="100%" stop-color="#070d1d"/>
+    </radialGradient>
+    <linearGradient id="bodyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#69f0ae"/>
+      <stop offset="55%" stop-color="#2fe6c8"/>
+      <stop offset="100%" stop-color="#00b0ff"/>
+    </linearGradient>
+    <pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.4" fill="#ffffff" opacity="0.10"/>
+    </pattern>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect width="256" height="256" rx="52" fill="url(#bg)"/>
+  <rect width="256" height="256" rx="52" fill="url(#dots)"/>
+
+  <!-- orbes decorativas -->
+  <g filter="url(#glow)">
+    <circle cx="212" cy="52" r="6" fill="#ffd740"/>
+    <circle cx="40" cy="70" r="4.5" fill="#ff80ab"/>
+    <circle cx="222" cy="200" r="5" fill="#69f0ae"/>
+    <circle cx="48" cy="214" r="4" fill="#4dd0e1"/>
+  </g>
+
+  <!-- corpo enrolado: contorno + gradiente + escamas -->
+  <path id="coil" d="M42,152 C30,92 82,44 132,54 C188,65 216,110 206,156 C196,202 146,226 100,211 C59,198 44,164 70,134 C91,109 126,104 151,120 C171,133 176,156 160,173 C148,186 127,186 117,172"
+        fill="none" stroke="#04140d" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity="0.55"/>
+  <path d="M42,152 C30,92 82,44 132,54 C188,65 216,110 206,156 C196,202 146,226 100,211 C59,198 44,164 70,134 C91,109 126,104 151,120 C171,133 176,156 160,173 C148,186 127,186 117,172"
+        fill="none" stroke="url(#bodyGrad)" stroke-width="25" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)"/>
+  <path d="M42,152 C30,92 82,44 132,54 C188,65 216,110 206,156 C196,202 146,226 100,211 C59,198 44,164 70,134 C91,109 126,104 151,120 C171,133 176,156 160,173 C148,186 127,186 117,172"
+        fill="none" stroke="#ffffff" stroke-width="25" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 11" opacity="0.22"/>
+
+  <!-- língua -->
+  <g stroke="#ff5b7f" stroke-width="3.2" stroke-linecap="round" fill="none">
+    <path d="M109,159 L97,147"/>
+    <path d="M97,147 L88,149"/>
+    <path d="M97,147 L95,137"/>
+  </g>
+
+  <!-- cabeça -->
+  <circle cx="116" cy="171" r="16.5" fill="url(#bodyGrad)" filter="url(#glow)"/>
+  <circle cx="109" cy="167.5" r="5" fill="#ffffff"/>
+  <circle cx="123" cy="168.5" r="5" fill="#ffffff"/>
+  <circle cx="108" cy="166.8" r="2.4" fill="#10131c"/>
+  <circle cx="122" cy="167.8" r="2.4" fill="#10131c"/>
+</svg>
