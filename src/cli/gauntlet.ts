@@ -12,7 +12,7 @@ export const FITNESS: Record<Role, (e: EpisodeInfo) => number> = {
   hunter: (e) => e.kills,
 };
 
-/** Every role starts from today's Apex: eight hand-made hunting variants did not kill more than it (docs/EXPERIMENTS.md). */
+/** Every role starts from today's Apex: in the 60 s screen no hand-made hunting variant was shown to kill more (docs/EXPERIMENTS.md). */
 export const SEED_ROLES: Record<Role, ApexParams> = {
   survivor: DEFAULT_APEX, scorer: DEFAULT_APEX,
   hunter: DEFAULT_APEX,

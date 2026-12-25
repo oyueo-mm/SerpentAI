@@ -51,7 +51,7 @@ export function EvolutionView({ models }: { models: MlpModelFile[] }) {
         <>
           {data.log.every((s) => !s.accepted) && (
             <p className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700" data-testid="evolution-verdict">
-              지금까지 도전 <b>{data.log.length}번</b>, 경기 <b>{data.log.reduce((a, s) => a + s.games, 0).toLocaleString()}판</b>. 원래 Apex를 확실히 이긴 도전자는 <b>없었습니다</b>. 가중치 조정만으로는 더 강해지기 어려운 지점에 가깝다는 뜻입니다.
+              지금까지 도전 <b>{data.log.length}번</b>, 경기 <b>{data.log.reduce((a, s) => a + s.games, 0).toLocaleString()}판</b>. 원래 Apex를 확실히 이긴 도전자는 <b>없었습니다</b>. 가중치 조정만으로는 더 강해지기 어려운 지점에 가까워 보입니다.
             </p>
           )}
           <div className="grid gap-3 md:grid-cols-3">
