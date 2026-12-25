@@ -1,3 +1,4 @@
+import type { PreyModel } from './prey';
 import { Scene, type SceneHead } from './scene';
 
 /**
@@ -114,7 +115,7 @@ export class ApexPlanner {
   // node pool
   private cap = 0; private n = 0;
   private nx!: Float64Array; private ny!: Float64Array; private nh!: Float64Array; private nt!: Float64Array;
-  private nscore!: Float64Array; private nfood!: Float64Array; private nclear!: Float64Array; private nrisk!: Float64Array; private nboost!: Float64Array; private nfield!: Float64Array; private nhunt!: Float64Array;
+  private nscore!: Float64Array; private nfood!: Float64Array; private nclear!: Float64Array; private nrisk!: Float64Array; private nboost!: Float64Array; private nfield!: Float64Array; private nhunt!: Float64Array; private nkill!: Float64Array;
   private nturn!: Float64Array; private nroot!: Int32Array; private nparent!: Int32Array; private nb!: Uint8Array;
   private eatAt!: Int32Array; private eatN!: Int32Array;
   private eaten = new Int32Array(4096); private eatenLen = 0;
@@ -123,6 +124,11 @@ export class ApexPlanner {
   /** Lookup tables: exp(−4i / fieldLen), and per plan step exp(−t / foodTau), exp(−t / riskTau). */
   private readonly expField: Float64Array; private readonly expFar: Float64Array; private readonly expFood: Float64Array; private readonly expRisk: Float64Array;
   private s!: Scene;
+  /** Habits of the opponents (hunter only), and per node which of them the plan already has. */
+  prey?: PreyModel;
+  /** Seconds between two decisions (for the prey model). */
+  decisionDt = 0.1;
+  private nprey = new Int32Array(0);
 
   constructor(readonly params: ApexParams = DEFAULT_APEX, readonly budget: ApexBudget = DEFAULT_BUDGET) {
     this.expField = Float64Array.from({ length: 1024 }, (_, i) => Math.exp((-4 * i) / params.fieldLen));
@@ -147,8 +153,8 @@ export class ApexPlanner {
     if (cap > this.cap) {
       this.cap = cap;
       const f = () => new Float64Array(cap), i = () => new Int32Array(cap);
-      this.nx = f(); this.ny = f(); this.nh = f(); this.nt = f(); this.nscore = f(); this.nfood = f(); this.nclear = f(); this.nrisk = f(); this.nboost = f(); this.nfield = f(); this.nhunt = f();
-      this.nturn = f(); this.nroot = i(); this.nparent = i(); this.nb = new Uint8Array(cap); this.eatAt = i(); this.eatN = i();
+      this.nx = f(); this.ny = f(); this.nh = f(); this.nt = f(); this.nscore = f(); this.nfood = f(); this.nclear = f(); this.nrisk = f(); this.nboost = f(); this.nfield = f(); this.nhunt = f(); this.nkill = f();
+      this.nturn = f(); this.nroot = i(); this.nparent = i(); this.nb = new Uint8Array(cap); this.eatAt = i(); this.eatN = i(); this.nprey = i();
     }
   }
 
@@ -275,6 +281,11 @@ export class ApexPlanner {
         }, o.boostSpeed, 0.5 * P.hostile);
       }
     }
+    // Where a known habit leads an opponent, its body will be: more likely than any of the general guesses.
+    if (this.prey) for (const p of this.prey.tracks) {
+      const no = ++this.stampNo, w = this.prey.params.dread * p.w, rad = p.o.r + s.r;
+      for (let i = 0; i < p.n && (i + 1) * 0.1 < H; i++) this.stamp(p.X[i], p.Y[i], rad, Math.min(BINS - 1, Math.floor(((i + 1) * 0.1) / BIN)), w, no);
+    }
     for (let b = 1; b < BINS; b++) {
       const a = b * M, p = a - M;
       for (let c = 0; c < M; c++) hazard[a + c] += hazard[p + c];
@@ -371,6 +382,8 @@ export class ApexPlanner {
     const id = this.n;
     let x = this.nx[parent], y = this.ny[parent], h = this.nh[parent], t = this.nt[parent];
     let food = this.nfood[parent], clear = this.nclear[parent], risk = this.nrisk[parent], bcost = this.nboost[parent];
+    const prey = this.prey;
+    let caught = this.nprey[parent], gain = 0;
     this.eatAt[id] = this.eatenLen;
     let eatN = 0, gone = 0, goneFar = 0;
     const { bits, words } = this, bw = id * words;
@@ -393,6 +406,7 @@ export class ApexPlanner {
       if (d < P.margin) { const q = 1 - d / P.margin; clear += q * q * DT; }
       const rk = this.risk(x, y, t) * this.expRisk[step0 + i + 1];
       if (rk > risk) risk = rk;
+      if (prey) { gain += prey.gain(x, y, t, caught); caught = prey.hits; }
       // food swept by the mouth
       const lim0 = s.r + s.eatReach, FN = this.FN;
       const m = lim0 + 10, dx = x - px, dy = y - py, l2 = dx * dx + dy * dy;
@@ -432,7 +446,9 @@ export class ApexPlanner {
     const wall = s.wallDist(x, y);
     const near = P.wField * Math.max(0, this.fieldAt(this.field, lx, ly) - gone), far = P.wFar > 0 ? P.wFar * Math.max(0, this.fieldAt(this.far, lx, ly) - goneFar) : 0;
     const field = (near + far) * this.expFood[step0 + steps] - (wall < 120 ? P.wWall * (1 - wall / 120) : 0);
-    const hunt = P.wHunt > 0 ? P.wHunt * this.huntAt(x, y, t) : 0;
+    this.nprey[id] = caught;
+    const kills = (parent > 0 ? this.nkill[parent] : 0) + gain, hunt = kills + (P.wHunt > 0 ? P.wHunt * this.huntAt(x, y, t) : 0) + (prey ? prey.pull(x, y, t) : 0);
+    this.nkill[id] = kills;
     this.nfield[id] = field;
     this.nhunt[id] = hunt;
     this.nscore[id] = food + field + hunt - P.wClear * clear - P.wRisk * (200 + s.length) * risk - P.wBoost * bcost;
@@ -722,10 +738,12 @@ export class ApexPlanner {
     this.alloc(s.view);
     this.ox = s.x - s.view; this.oy = s.y - s.view;
     this.buildObstacles();
+    this.prey?.build(s, this.N, this.ox, this.oy, this.decisionDt);
     this.buildHazard();
     this.buildArrival();
     this.buildFood();
     this.buildEscapes(); this.buildRivals();
+    this.nprey[0] = 0;
     this.eatenLen = 0; this.n = 1;
     this.bits.fill(0, 0, this.words);
     this.nx[0] = s.x; this.ny[0] = s.y; this.nh[0] = s.heading; this.nt[0] = 0; this.nparent[0] = -1; this.eatN[0] = 0; this.eatAt[0] = 0;

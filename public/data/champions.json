@@ -1,0 +1,7 @@
+{
+  "note": "Held-out seeds 7100000-7100023, nine environments, 216 games per AI, 120 s each. survive = share of games survived to the end. hunt is left out: no hunter has beaten MPC yet.",
+  "stats": {
+    "score": { "value": 2335, "rival": 1967, "rivalName": "MPC" },
+    "survive": { "value": 0.92, "rival": 0.77, "rivalName": "MPC" }
+  }
+}

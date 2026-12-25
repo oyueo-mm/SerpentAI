@@ -274,7 +274,7 @@ test('GitHub Pages sub-path: assets and data resolve under /SerpentAI/', async (
   await page.goto('./');
   const scripts = await page.locator('script[type=module]').evaluateAll((els) => els.map((e) => (e as HTMLScriptElement).src));
   expect(scripts.every((s) => s.includes('/SerpentAI/'))).toBe(true);
-  expect((await request.get('./favicon.svg')).ok()).toBe(true);
+  expect((await request.get('./art/face-hunt.webp')).ok()).toBe(true);
   expect((await request.get('./404.html')).ok()).toBe(true);
   expect(await (await request.get('./404.html')).text()).toContain('url=/SerpentAI/');
 });
@@ -306,11 +306,10 @@ test('theme toggle switches and persists', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'day');
 });
 
-test('home: live match runs, the search picture answers, and a champion opens its match', async ({ page }) => {
+test('home: champions can be picked, the search picture answers, and a champion opens its match', async ({ page }) => {
   const errors = trackErrors(page);
   await page.goto('./');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('지렁이');
-  await expect(page.getByTestId('live-match')).toContainText('Apex', { timeout: 15000 });
   const demo = page.getByTestId('plan-demo');
   await demo.scrollIntoViewIfNeeded();
   const before = await demo.innerHTML();
@@ -320,6 +319,8 @@ test('home: live match runs, the search picture answers, and a champion opens it
   // Nothing sticks out sideways.
   expect(await page.getByTestId('home').evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
   await page.getByTestId('champion-survive').click();
+  await expect(page.getByTestId('home-play')).toContainText('생존왕');
+  await page.getByTestId('home-watch').click();
   await expect(page).toHaveURL(/#watch$/);
   const root = page.locator('[data-testid=page-watch]');
   await expect(root.getByTestId('env-button')).toHaveAttribute('aria-label', /새장/);

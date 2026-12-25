@@ -50,15 +50,15 @@ export const NIGHT_THEME: Theme = {
 /** Site look by day: painted worms on cream paper. */
 export const DAY_THEME: Theme = {
   ...DEFAULT_THEME,
-  background: '#fbf2d9',
-  grid: '#f0e4c1',
-  wall: '#24503f',
+  background: '#eef3ee',
+  grid: '#dfe8e0',
+  wall: '#1b5c43',
   wallEdge: '#e8452a',
   labelInk: 'rgba(23, 51, 42, 0.75)',
-  hudTrack: '#e6d9b3',
-  hudFill: '#e8452a',
+  hudTrack: '#dbe2dc',
+  hudFill: '#1b7a52',
   hudBoostOn: '#1f7d4b',
-  hudBoostOff: '#cbbd93',
+  hudBoostOff: '#bcc7bf',
   snakes: PAINT,
   pellets: ['#e8452a', '#e07b00', '#1f7d4b', '#2f6fd0', '#d63d86', '#7a4fd0', '#0f8a8a', '#c79200'],
 };

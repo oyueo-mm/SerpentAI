@@ -3,7 +3,6 @@
     python scripts/readme_assets.py
 """
 import json
-import random
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -12,37 +11,6 @@ FONT = "Inter,Pretendard,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sy
 NAMES = {"apex": "Apex", "mpc": "MPC", "ppo-dagger-v1": "PPO-DAgger", "ppo-bc-v1": "PPO-BC", "ppo-random-v1": "PPO-Random",
          "hybrid": "Hybrid", "survival": "Survival", "potential": "Potential Field", "aggressive": "Aggressive", "greedy": "Greedy",
          "random": "Random", "il-v1-dagger-r2": "BC + DAgger", "il-v1-bc": "BC"}
-
-
-def hero() -> str:
-    """The home page poster: sun field, live-looking arena, and a worm for a border. Headline outlines: hero_glyphs.json."""
-    rnd = random.Random(7)
-    text = json.loads((ROOT / "scripts/hero_glyphs.json").read_text())
-    candy = ["#ffc83d", "#ff7a5c", "#8ddcae", "#6cc7f5", "#ff9ec7", "#fff4d6", "#c3a6ff"]
-    food = "".join(f'<circle cx="{rnd.uniform(800, 1270):.0f}" cy="{rnd.uniform(10, 410):.0f}" r="{rnd.uniform(3, 5.5):.1f}" fill="{rnd.choice(candy)}"/>' for _ in range(46))
-    grid = "".join(f'<path d="M{x} 0V420"/>' for x in range(704, 1281, 72)) + "".join(f'<path d="M700 {y}H1280"/>' for y in range(30, 420, 72))
-
-    def eyes(r: float) -> str:
-        return "".join(f'<circle cx="{r * .3:.1f}" cy="{k * r * .48:.1f}" r="{r * .36:.1f}" fill="#fff"/><circle cx="{r * .44:.1f}" cy="{k * r * .48:.1f}" r="{r * .18:.1f}" fill="#17332a"/>' for k in (-1, 1))
-
-    def snake(path: str, color: str, width: int, body: float, dur: float) -> str:
-        # Closed track of normalised length 100: a dash of `body` glides along it, the head follows its front end.
-        return (f'<path d="{path}" pathLength="100" fill="none" stroke="{color}" stroke-width="{width}" stroke-linecap="round" stroke-dasharray="{body} {100 - body}">'
-                f'<animate attributeName="stroke-dashoffset" from="{body}" to="{body - 100}" dur="{dur}s" repeatCount="indefinite"/></path>'
-                f'<g>{eyes(width / 2)}<animateMotion dur="{dur}s" repeatCount="indefinite" rotate="auto" path="{path}"/></g>')
-
-    border = "M700 520C700 440 790 410 790 330S690 220 690 150 742 100 742 74"
-    worms = (snake("M905 210C905 90 1000 60 1060 140S1140 330 1200 260S1220 60 1130 80S1040 250 990 330S905 330 905 210Z", "#6cc7f5", 26, 36, 15)
-             + snake("M880 60C980 20 1160 30 1220 60S1250 370 1140 380S900 390 870 340S830 90 880 60Z", "#8ddcae", 20, 16, 21))
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 420" role="img" aria-label="SerpentAI: 세계에서 가장 강한 지렁이를 키웁니다">
-<defs><clipPath id="c"><rect width="1280" height="420" rx="28"/></clipPath></defs>
-<g clip-path="url(#c)"><rect width="1280" height="420" fill="#17332a"/><g stroke="#1f4236" stroke-width="1.5">{grid}</g>{food}{worms}
-<path d="{border}V-10H-10V520Z" fill="#ffc83d"/>
-<g fill="none" stroke-linecap="round"><path d="{border}" stroke="#b52e15" stroke-width="72"/><path d="{border}" stroke="#e8452a" stroke-width="63"/>
-<path d="{border}" stroke="#ff7a5c" stroke-width="63" stroke-linecap="butt" stroke-dasharray="21 37"><animate attributeName="stroke-dashoffset" from="0" to="-58" dur="1.6s" repeatCount="indefinite"/></path></g>
-<circle cx="742" cy="72" r="40" fill="#e8452a" stroke="#b52e15" stroke-width="5"/><g transform="translate(742 72) rotate(-90)">{eyes(38)}</g>
-<g fill="#17332a"><path d="{text["logo"]}"/><path d="{text["l1"]}"/><path d="{text["l2"]}"/>
-<g font-family="{FONT}" font-size="25" font-weight="600"><text x="66" y="300">가장 길게, 가장 많이, 가장 오래.</text><text x="66" y="336">세 종목 최강을 노리는 지렁이 게임 AI</text></g></g></g></svg>'''
 
 
 def results(dark: bool) -> str:
@@ -105,7 +73,6 @@ def latency(dark: bool) -> str:
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "hero.svg").write_text(hero())
     (OUT / "results-light.svg").write_text(results(False))
     (OUT / "results-dark.svg").write_text(results(True))
     (OUT / "latency-light.svg").write_text(latency(False))

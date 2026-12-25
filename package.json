@@ -19,7 +19,6 @@
     "react-dom": "^19.2.0"
   },
   "devDependencies": {
-    "@fontsource/black-han-sans": "^5.3.1",
     "@playwright/test": "^1.56.0",
     "@tailwindcss/vite": "^4.1.0",
     "@types/node": "^24.0.0",

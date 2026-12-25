@@ -79,6 +79,8 @@ export function Arena({ mode, models, active, launch }: Props) {
   const launched = useRef(0);
 
   const star = useRef('apex');
+  /** The champion the visitor challenged on the home page: always in the match. */
+  const rival = useRef<string | undefined>(undefined);
   const focusFor = (a: ArenaSettings) => (mode === 'play' ? 0 : Math.max(0, toMatchConfig(mode, a).agents.findIndex((x) => x.policy === star.current)));
 
   const start = useCallback((a: ArenaSettings) => {
@@ -96,6 +98,7 @@ export function Arena({ mode, models, active, launch }: Props) {
       launched.current = launch.at;
       started.current = true;
       star.current = launch.focus ?? 'apex';
+      rival.current = launch.focus;
       pickEnv(environment(launch.env) ?? environment('mixed')!);
     } else if (!started.current) { started.current = true; start(applied); }
     else sim.api.setRunning(running);
@@ -119,7 +122,8 @@ export function Arena({ mode, models, active, launch }: Props) {
     const base = defaultArena(mode, learnedIds);
     // The followed AI always takes part, whatever the arena's own line-up is.
     const own = e.id === 'mixed' ? base.bots : e.bots;
-    const bots = mode === 'watch' ? { ...own, [star.current]: Math.max(1, own[star.current] ?? 0) } : own;
+    const guest = mode === 'watch' ? star.current : rival.current;
+    const bots = guest ? { ...own, [guest]: Math.max(1, own[guest] ?? 0) } : own;
     const next = { ...base, env: e.id, bots, foodTarget: e.foodTarget, actionDelay: e.actionDelay ?? 0, seed: arena.seed + 1 };
     setPicker(false);
     setArena(next);
@@ -226,7 +230,7 @@ export function Arena({ mode, models, active, launch }: Props) {
           )}
           {humanDead && (
             <div className="absolute inset-0 z-10 flex items-center justify-center bg-slate-50/70" data-testid="death-overlay">
-              <div className="pop w-[min(24rem,92vw)] rounded-[2rem] bg-sun p-8 text-center text-leaf">
+              <div className="pop w-[min(24rem,92vw)] rounded-3xl bg-paper p-8 text-center text-leaf">
                 <div className="text-base font-bold">{t.hud.dead}</div>
                 <div className="mt-1 display text-8xl tabular-nums" data-testid="final-length">{life.peak.toFixed(0)}</div>
                 <div className={`mt-1 text-sm font-bold ${life.record ? 'text-[#a8280f]' : ''}`}>{life.record ? t.hud.newBest : `${t.hud.best} ${best.toFixed(0)}`}</div>
@@ -234,8 +238,8 @@ export function Arena({ mode, models, active, launch }: Props) {
                   <span>{t.hud.kills} <b className="tabular-nums">{me?.kills ?? 0}</b></span>
                   <span>{t.hud.lived} <b className="tabular-nums">{formatTime(life.time)}</b></span>
                 </div>
-                <button type="button" onClick={() => restart(1)} data-testid="respawn" className="mt-6 h-13 w-full rounded-full bg-leaf text-lg font-bold text-cream">{t.hud.respawn}</button>
-                <button type="button" onClick={() => setPicker(true)} className="mt-2 h-11 w-full rounded-full text-base font-bold hover:bg-leaf/10">{t.env.other}</button>
+                <button type="button" onClick={() => restart(1)} data-testid="respawn" className="key mt-6 h-14 w-full rounded-2xl text-lg font-extrabold">{t.hud.respawn}</button>
+                <button type="button" onClick={() => setPicker(true)} className="mt-3 h-11 w-full rounded-2xl text-base font-bold hover:bg-leaf/10">{t.env.other}</button>
               </div>
             </div>
           )}

@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://oyueo-mm.github.io/SerpentAI/"><img src="docs/assets/hero.svg" alt="SerpentAI: 세계에서 가장 강한 지렁이를 키웁니다" width="100%"></a>
+<a href="https://oyueo-mm.github.io/SerpentAI/"><img src="docs/assets/home.jpg" alt="SerpentAI 첫 화면: 세계 최강을 노리는 지렁이 AI" width="100%"></a>
 
 [![Deploy](https://github.com/oyueo-mm/SerpentAI/actions/workflows/deploy.yml/badge.svg)](https://github.com/oyueo-mm/SerpentAI/actions/workflows/deploy.yml)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
@@ -13,18 +13,18 @@
 
 설치 없이 브라우저에서 바로 AI와 겨뤄 보세요.
 
-<a href="https://oyueo-mm.github.io/SerpentAI/"><img src="docs/assets/home.jpg" alt="첫 화면: 왼쪽에 목표, 오른쪽에 실시간 AI 경기" width="100%"></a>
-
 </div>
 
 ## 🎯 우리의 목표
 
 **세 종목에서 각각 세계에서 가장 강한 지렁이 게임 AI를 만드는 것.** 잘하는 것이 서로 다르니 AI도 따로 키웁니다.
 
+<img src="docs/assets/champions.jpg" alt="왕관을 쓴 점수왕, 먹잇감을 에워싼 사냥꾼, 몸을 말고 쉬는 생존왕" width="100%">
+
 | | 종목 | 대표 AI | 싸우는 방식 |
 |---|---|---|---|
 | 🍽️ | **가장 높은 점수** | 점수왕 `apex` | 먹이와 빠져나갈 길을 함께 계산하며 쉬지 않고 몸을 불립니다 |
-| 🗡️ | **가장 많은 처치** | 사냥꾼 `apex-hunter` | 달아날 길이 얼마 안 남은 상대를 찾아 앞길을 막습니다 |
+| 🗡️ | **가장 많은 처치** | 사냥꾼 `apex-hunter` | 달아날 길이 적은 상대를 골라 앞길을 막습니다 |
 | 🛡️ | **가장 긴 생존** | 생존왕 `apex-survivor` | 제 몸으로 둥근 고리를 만들어 그 안쪽을 지킵니다 |
 
 <table>

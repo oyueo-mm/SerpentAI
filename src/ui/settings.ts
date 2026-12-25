@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { BUILTIN_POLICIES } from '../ai/registry';
 import type { AgentSpec, MatchConfig } from '../sim/match';
 import { DEFAULT_RULES } from '../sim/config';
@@ -53,7 +54,7 @@ export function toMatchConfig(mode: 'play' | 'watch', a: ArenaSettings): MatchCo
   const agents: AgentSpec[] = [];
   if (mode === 'play') agents.push({ policy: 'human', label: '나', skin: 0 });
   for (const id of botOrder(a.bots)) {
-    for (let i = 0; i < (a.bots[id] ?? 0); i++) agents.push({ policy: id, label: `${id}${a.bots[id] > 1 ? `-${i + 1}` : ''}`, skin: agents.length });
+    for (let i = 0; i < (a.bots[id] ?? 0); i++) agents.push({ policy: id, label: `${t.nick[id] ?? t.learner}${a.bots[id] > 1 ? ` ${i + 1}` : ''}`, skin: agents.length });
   }
   return { seed: a.seed, agents, rules: { ...environment(a.env)?.rules, foodTarget: a.foodTarget }, decisionInterval: a.decisionInterval, actionDelay: a.actionDelay ?? 0, respawn: a.respawn, respawnDelay: 2, sensing: a.sensing ?? SENSING_DEFAULT };
 }

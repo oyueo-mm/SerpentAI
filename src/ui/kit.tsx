@@ -1,13 +1,15 @@
 import { useState, type ReactNode } from 'react';
+import { t } from '../i18n';
 
-export function Logo({ size = 28 }: { size?: number }) {
+export function Logo({ size = 36 }: { size?: number }) {
+  return <img src={`${import.meta.env.BASE_URL}art/face-hunt.webp`} alt="" width={size} height={size} />;
+}
+
+export function LevelDots({ level }: { level: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-      <path d="M5 25.5C5 19 12 21 16 17s-1-9 7-9.5" fill="none" stroke="#b52e15" strokeWidth="10" strokeLinecap="round" />
-      <path d="M5 25.5C5 19 12 21 16 17s-1-9 7-9.5" fill="none" stroke="#e8452a" strokeWidth="8.4" strokeLinecap="round" />
-      <circle cx="22.4" cy="5.4" r="2.5" fill="#fff" /><circle cx="24.6" cy="9.8" r="2.5" fill="#fff" />
-      <circle cx="23.3" cy="5.2" r="1.2" fill="#17332a" /><circle cx="25.5" cy="9.6" r="1.2" fill="#17332a" />
-    </svg>
+    <span className="flex shrink-0 gap-1" aria-label={t.env.level(level)}>
+      {[1, 2, 3, 4, 5].map((i) => <span key={i} className={`h-2 w-2 rounded-full ${i <= level ? 'bg-current' : 'bg-current opacity-20'}`} />)}
+    </span>
   );
 }
 

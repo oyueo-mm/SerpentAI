@@ -71,6 +71,14 @@ node dist-node/lab.mjs eval --policy apex,mpc --scenarios D-mixed,mpc-heavy --ep
 node dist-node/lab.mjs tune --gens 10 --pop 12 --episodes 12 --out apex-params.json          # CMA-ES
 ```
 
+## 생존왕 ([`src/ai/apex/survivor.ts`](../src/ai/apex/survivor.ts))
+
+이 게임에서 지렁이는 자기 몸에는 부딪히지 않습니다. 그래서 몸이 한 바퀴를 넘으면 닫힌 고리가 되고, 다른 지렁이는 몸통에 막혀 안으로 들어올 수 없습니다.
+
+1. 몸길이가 가장 좁은 원의 약 2.4배가 될 때까지는 Apex 계획기로 자랍니다.
+2. 주변이 비면 원을 그리며 고리를 닫습니다. 틈이 생기지 않게 몸길이에 여유를 둡니다.
+3. 고리 안에서는 여유가 있는 한 가장 넓은 원으로 돌고, 남의 몸이 닿을 만큼 가까워지면 고리를 풀고 다시 계획기로 움직입니다.
+
 ## 리그 진화 ([`src/cli/evolve.ts`](../src/cli/evolve.ts))
 
 생존형·점수형·사냥꾼 세 Apex가 같은 플래너를 쓰고 가중치만 다릅니다. 한 세대에 한 역할씩 차례로 도전합니다.
