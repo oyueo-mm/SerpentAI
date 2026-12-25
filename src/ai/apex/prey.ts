@@ -20,8 +20,10 @@ export interface PreyParams {
   gap: number;
   /** Share of the predicted path that counts as a danger to the hunter itself. */
   dread: number;
+  /** How much of the general suspicion (sudden turns, boosting across the bow) is dropped for an opponent whose habits are known. */
+  ease: number;
 }
-export const DEFAULT_PREY: PreyParams = { weight: 1, bounty: 100, pull: 25, pullLen: 160, pullLead: 0.7, floor: 0.25, gap: 0.12, dread: 0.6 };
+export const DEFAULT_PREY: PreyParams = { weight: 1, bounty: 100, pull: 25, pullLen: 160, pullLead: 0.7, floor: 0.25, gap: 0.12, dread: 0.6, ease: 0 };
 
 interface Trust { seek: number; hold: number; x: number; y: number; h: number; seekH: number; holdH: number; wall: boolean }
 interface Track { o: SceneHead; w: number; worth: number; n: number; X: Float64Array; Y: Float64Array; late: Float32Array; no: Int32Array; stamp: number }
@@ -80,6 +82,12 @@ export class PreyModel {
       }
     }
     for (const id of this.known.keys()) if (!seen.has(id)) this.known.delete(id);
+  }
+
+  /** Share of the general suspicion that stays for an opponent. */
+  suspicion(id: number): number {
+    const k = this.known.get(id);
+    return k ? 1 - this.params.ease * Math.max(k.seek, k.hold) : 1;
   }
 
   private firstTurn = 0;

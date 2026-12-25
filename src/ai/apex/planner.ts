@@ -268,8 +268,9 @@ export class ApexPlanner {
     for (const o of s.heads) {
       const reachable = Math.hypot(o.x - s.x, o.y - s.y) < 1.2 * (s.boost + o.boostSpeed);
       if (!reachable) continue;
-      run(o, (t) => (t < 0.5 ? o.omega : 0), o.speed, 0.4 * calm);
-      for (const q of TURNS) run(o, (t) => (t < 1 ? q * o.turnRate : 0), o.speed, 0.12 * calm);
+      const sus = this.prey ? this.prey.suspicion(o.id) : 1;
+      run(o, (t) => (t < 0.5 ? o.omega : 0), o.speed, 0.4 * calm * sus);
+      for (const q of TURNS) run(o, (t) => (t < 1 ? q * o.turnRate : 0), o.speed, 0.12 * calm * sus);
       // Hostile: boost to a point ahead of us, i.e. try to cut us off (two leads).
       for (const lead of [0.5, 1.1]) {
         const tx = s.x + vx * lead, ty = s.y + vy * lead;
@@ -278,7 +279,7 @@ export class ApexPlanner {
           e = Math.atan2(Math.sin(e), Math.cos(e));
           if (Math.hypot(tx - x, ty - y) < 40) return 0;
           return Math.max(-o.turnRate, Math.min(o.turnRate, e / 0.1));
-        }, o.boostSpeed, 0.5 * P.hostile);
+        }, o.boostSpeed, 0.5 * P.hostile * sus);
       }
     }
     // Where a known habit leads an opponent, its body will be: more likely than any of the general guesses.
