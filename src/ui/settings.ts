@@ -5,8 +5,10 @@ import { SENSING_DEFAULT } from '../observation/sensors';
 import { environment } from './environments';
 import { NO_DEBUG, type DebugFlags } from '../render/renderer';
 
-export type Mode = 'play' | 'watch' | 'evolution' | 'tournament' | 'lab' | 'vision' | 'calibration';
-export const MODES: Mode[] = ['play', 'watch', 'evolution', 'tournament', 'lab', 'vision', 'calibration'];
+export type Mode = 'home' | 'play' | 'watch' | 'evolution' | 'tournament' | 'lab' | 'vision' | 'calibration';
+/** Research pages, grouped behind one tab. */
+export const LAB_MODES: Mode[] = ['evolution', 'tournament', 'lab', 'vision', 'calibration'];
+export const MODES: Mode[] = ['home', 'play', 'watch', ...LAB_MODES];
 
 export interface ArenaSettings {
   seed: number;

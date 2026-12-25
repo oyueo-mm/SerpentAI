@@ -1,5 +1,6 @@
 import { VIEW_RADIUS } from '../../observation/sensors';
 import { decodeAction, encodeAction } from '../../policy/action';
+import { speedFor, turnRateFor } from '../../sim/config';
 import type { Decision, DecisionContext, MpcCandidate, Policy } from '../types';
 import { sceneFromWorld } from './fromWorld';
 import { ApexPlanner, DEFAULT_APEX, DEFAULT_BUDGET, type ApexBudget, type ApexParams } from './planner';
@@ -9,10 +10,22 @@ import { Scene } from './scene';
 export class ApexPolicy implements Policy {
   readonly kind = 'mpc' as const;
   readonly planner: ApexPlanner;
-  private readonly scene = new Scene();
+  readonly scene = new Scene();
 
   constructor(params: ApexParams = DEFAULT_APEX, readonly id = 'apex', budget: ApexBudget = DEFAULT_BUDGET) {
     this.planner = new ApexPlanner(params, budget);
+  }
+
+  /** Own movement limits right now. */
+  look(ctx: DecisionContext): { cruise: number; turnRate: number } {
+    const R = ctx.world.rules, L = ctx.self.length;
+    return { cruise: speedFor(R, L, false), turnRate: turnRateFor(R, L) };
+  }
+
+  /** Refreshes the planner's maps without searching. */
+  observe(ctx: DecisionContext): void {
+    sceneFromWorld(ctx.world, ctx.self, ctx.sensing ?? VIEW_RADIUS, this.scene);
+    this.planner.observe(this.scene, ctx.committed?.map((c) => ({ ...decodeAction(c.action), seconds: c.ticks / ctx.world.rules.tickRate })));
   }
 
   decide(ctx: DecisionContext): Decision {

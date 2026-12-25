@@ -305,3 +305,25 @@ test('theme toggle switches and persists', async ({ page }) => {
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'day');
 });
+
+test('home: live match runs, the search picture answers, and a champion opens its match', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('./');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('지렁이');
+  await expect(page.getByTestId('live-match')).toContainText('Apex', { timeout: 15000 });
+  const demo = page.getByTestId('plan-demo');
+  await demo.scrollIntoViewIfNeeded();
+  const before = await demo.innerHTML();
+  await demo.focus();
+  for (let i = 0; i < 8; i++) await page.keyboard.press('ArrowDown');
+  expect(await demo.innerHTML()).not.toBe(before);
+  // Nothing sticks out sideways.
+  expect(await page.getByTestId('home').evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  await page.getByTestId('champion-survive').click();
+  await expect(page).toHaveURL(/#watch$/);
+  const root = page.locator('[data-testid=page-watch]');
+  await expect(root.getByTestId('env-button')).toHaveAttribute('aria-label', /새장/);
+  if (!(await root.getByTestId('analysis-panel').isVisible())) await root.getByTestId('toggle-analysis').click();
+  await expect(root.getByTestId('analysis-panel')).toContainText('생존왕');
+  expect(errors).toEqual([]);
+});

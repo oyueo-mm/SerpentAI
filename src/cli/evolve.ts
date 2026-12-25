@@ -47,7 +47,7 @@ class Pool {
 
 const KEYS = Object.keys(DEFAULT_APEX) as (keyof ApexParams)[];
 /** Weights that start at zero need an absolute scale before a multiplicative mutation can move them. */
-const WAKE: Partial<ApexParams> = { bounty: 60, wHunt: 20, wFar: 0.05, lead: 10, spaceGrow: 0.3, wTrap: 0.4 };
+const WAKE: Partial<ApexParams> = { bounty: 60, wHunt: 20, wFar: 0.05, lead: 10, spaceGrow: 0.3, wTrap: 0.4, wDuel: 0.5 };
 
 /** Search widths a mutation may pick. */
 const BUDGETS = [{ beam: 36, leaves: 14 }, { beam: 48, leaves: 48 }, { beam: 60, leaves: 24 }];

@@ -19,7 +19,7 @@ function ObsBars({ obs }: { obs: number[] }) {
     <div className="space-y-1.5">
       {groups.map(([name, a, b]) => (
         <div key={name}>
-          <div className="text-[10px] text-slate-500">{name}</div>
+          <div className="text-[11px] text-slate-500">{name}</div>
           <div className="flex h-8 items-end gap-px">
             {obs.slice(a, b).map((v, i) => (
               <div key={i} className="flex-1 rounded-t-sm bg-sky-500" style={{ height: `${Math.max(2, Math.min(1, Math.abs(v)) * 100)}%`, opacity: v < 0 ? 0.45 : 1 }} title={`${a + i}: ${v.toFixed(3)}`} />
@@ -42,8 +42,8 @@ function Probs({ probs, action }: { probs: number[]; action: number }) {
           </div>
         ))}
       </div>
-      <div className="mt-0.5 flex justify-between text-[10px] text-slate-400"><span>좌회전</span><span>직진</span><span>우회전</span></div>
-      <div className="mt-1 flex gap-3 text-[10px] text-slate-500"><span><span className="mr-1 inline-block h-2 w-2 rounded-sm bg-sky-500" />부스트 없음</span><span><span className="mr-1 inline-block h-2 w-2 rounded-sm bg-teal-500" />부스트</span></div>
+      <div className="mt-0.5 flex justify-between text-[11px] text-slate-400"><span>좌회전</span><span>직진</span><span>우회전</span></div>
+      <div className="mt-1 flex gap-3 text-[11px] text-slate-500"><span><span className="mr-1 inline-block h-2 w-2 rounded-sm bg-sky-500" />부스트 없음</span><span><span className="mr-1 inline-block h-2 w-2 rounded-sm bg-teal-500" />부스트</span></div>
     </div>
   );
 }
@@ -69,7 +69,7 @@ function StudioPlayer({ s }: { s: Studio }) {
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" data-testid="studio">
       <div>
-        <div className="relative overflow-hidden rounded-lg border border-slate-200 bg-slate-100" style={{ aspectRatio: `${W} / ${H}` }}>
+        <div className="relative overflow-hidden rounded-3xl border border-slate-200 bg-slate-100" style={{ aspectRatio: `${W} / ${H}` }}>
           {frameStep?.frame && <img src={`${B}data/vision/studio/${frameStep.frame}`} alt={`프레임 ${frameStep.step}`} className="absolute inset-0 h-full w-full" />}
           <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 h-full w-full">
             {Array.from({ length: RAYS }, (_, k) => { const [x, y] = ray(k); return <line key={k} x1={cx} y1={cy} x2={x} y2={y} stroke="#eb6834" strokeOpacity={0.7} strokeWidth={1} />; })}
@@ -83,11 +83,11 @@ function StudioPlayer({ s }: { s: Studio }) {
           </svg>
         </div>
         <div className="mt-2 flex items-center gap-2">
-          <button type="button" onClick={() => setPlaying((p) => !p)} className="h-8 rounded-lg bg-sky-600 px-3 text-sm font-semibold text-on-solid" data-testid="studio-play">{playing ? '일시정지' : '재생'}</button>
+          <button type="button" onClick={() => setPlaying((p) => !p)} className="h-10 rounded-full bg-sky-600 px-3 text-sm font-semibold text-on-solid" data-testid="studio-play">{playing ? '일시정지' : '재생'}</button>
           <input type="range" min={0} max={steps.length - 1} value={i} onChange={(e) => { setPlaying(false); setI(Number(e.target.value)); }} className="speed-range flex-1" aria-label="재생 위치" />
           <span className="w-20 text-right text-xs tabular-nums text-slate-500">{i + 1} / {steps.length}</span>
         </div>
-        <p className="mt-1 text-[11px] text-slate-400">주황 = 정책 입력의 16개 광선(몸통·벽 중 가까운 쪽), 파랑 = 인식된 상대 머리와 방향, 검정 = 추정한 자기 진행 방향.</p>
+        <p className="mt-1 text-xs text-slate-400">주황 = 정책 입력의 16개 광선(몸통·벽 중 가까운 쪽), 파랑 = 인식된 상대 머리와 방향, 검정 = 추정한 자기 진행 방향.</p>
       </div>
       <div className="space-y-3 text-xs">
         <div className="grid grid-cols-2 gap-2">
@@ -122,13 +122,13 @@ function LivePanel() {
   return (
     <Card title="로컬 Vision Runner 제어" subtitle={<>로컬에서 <span className="font-mono">python -m vision.bridge.runner --model … --wait-start</span> 를 실행하면 이 패널이 127.0.0.1:8765 에 연결됩니다. 브라우저 게임을 화면으로만 보고 조작하며, 허용 목록 밖의 주소는 조작하지 않습니다.</>}>
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        {!connected && <button type="button" onClick={() => setConnected(true)} className="h-8 rounded-lg bg-slate-100 px-3 text-sm font-medium text-slate-700 hover:bg-slate-200" data-testid="runner-connect">연결</button>}
+        {!connected && <button type="button" onClick={() => setConnected(true)} className="h-10 rounded-full bg-slate-100 px-3 text-sm font-medium text-slate-700 hover:bg-slate-200" data-testid="runner-connect">연결</button>}
         <Badge tone={status?.state === 'running' ? 'teal' : status ? 'slate' : 'amber'}>{status ? status.state : err ?? (connected ? '확인 중' : '미연결')}</Badge>
         {status && <span className="text-xs text-slate-500">step {status.step}{status.reason ? ` · ${status.reason}` : ''}</span>}
         <div className="flex-1" />
-        <button type="button" onClick={() => void send('start')} disabled={!status} className="h-8 rounded-lg bg-sky-600 px-3 text-sm font-semibold text-on-solid disabled:opacity-40">Start</button>
-        <button type="button" onClick={() => void send('stop')} disabled={!status} className="h-8 rounded-lg bg-slate-200 px-3 text-sm font-semibold text-slate-700 disabled:opacity-40">Stop</button>
-        <button type="button" onClick={() => void send('estop')} disabled={!status} className="h-8 rounded-lg bg-rose-600 px-3 text-sm font-semibold text-on-solid disabled:opacity-40">Emergency Stop</button>
+        <button type="button" onClick={() => void send('start')} disabled={!status} className="h-10 rounded-full bg-sky-600 px-3 text-sm font-semibold text-on-solid disabled:opacity-40">Start</button>
+        <button type="button" onClick={() => void send('stop')} disabled={!status} className="h-10 rounded-full bg-slate-200 px-3 text-sm font-semibold text-slate-700 disabled:opacity-40">Stop</button>
+        <button type="button" onClick={() => void send('estop')} disabled={!status} className="h-10 rounded-full bg-rose-600 px-3 text-sm font-semibold text-on-solid disabled:opacity-40">Emergency Stop</button>
       </div>
     </Card>
   );

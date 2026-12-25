@@ -39,11 +39,11 @@ function MpcTable({ dec }: { dec: DecisionDebug }) {
   const rows = m.candidates.map((c, i) => ({ c, i })).sort((a, b) => b.c.cost.total - a.c.cost.total).slice(0, 8);
   return (
     <div>
-      <div className="mb-1 flex items-center justify-between text-[11px] text-slate-500">
+      <div className="mb-1 flex items-center justify-between text-xs text-slate-500">
         <span>{t.inspector.mpcTitle}</span>
         <span className="tabular-nums">{t.inspector.mpcMs(m.evalMs)}</span>
       </div>
-      <table className="w-full text-[11px] tabular-nums" data-testid="mpc-table">
+      <table className="w-full text-xs tabular-nums" data-testid="mpc-table">
         <thead><tr className="text-slate-400">{t.inspector.mpcCols.map((c) => <th key={c} className="px-0.5 text-right font-medium first:text-left">{c}</th>)}</tr></thead>
         <tbody>
           {rows.map(({ c, i }) => (
@@ -66,7 +66,7 @@ function MpcTable({ dec }: { dec: DecisionDebug }) {
 function Probs({ probs }: { probs: number[] }) {
   return (
     <div>
-      <div className="mb-1 text-[11px] text-slate-500">{t.inspector.probs}</div>
+      <div className="mb-1 text-xs text-slate-500">{t.inspector.probs}</div>
       <div className="grid grid-cols-9 items-end gap-0.5" style={{ height: 56 }} data-testid="action-probs">
         {TURN_LEVELS.map((turn, ti) => (
           <div key={turn} className="flex h-full flex-col justify-end gap-0.5" title={`${actionLabel(ti * 2)} / +B`}>
@@ -75,7 +75,7 @@ function Probs({ probs }: { probs: number[] }) {
           </div>
         ))}
       </div>
-      <div className="mt-0.5 flex justify-between text-[10px] text-slate-400"><span>좌</span><span>직진</span><span>우</span></div>
+      <div className="mt-0.5 flex justify-between text-[11px] text-slate-400"><span>좌</span><span>직진</span><span>우</span></div>
     </div>
   );
 }
@@ -132,7 +132,7 @@ export function AnalysisPanel({ frame, inspectId, onInspect, leaders, records, s
                 <Stat label={t.inspector.speed} value={s.alive ? s.speed.toFixed(0) : '–'} />
               </div>
               <div>
-                <div className="mb-1 flex justify-between text-[11px] text-slate-500"><span>{t.inspector.command}</span><span>{s.boosting ? <Badge tone="teal">{t.inspector.boost}</Badge> : null}</span></div>
+                <div className="mb-1 flex justify-between text-xs text-slate-500"><span>{t.inspector.command}</span><span>{s.boosting ? <Badge tone="teal">{t.inspector.boost}</Badge> : null}</span></div>
                 <TurnBar turn={s.turn} />
               </div>
               {dec ? (
@@ -160,7 +160,7 @@ export function AnalysisPanel({ frame, inspectId, onInspect, leaders, records, s
           <ol className="space-y-0.5" data-testid="leaderboard">
             {leaders.slice(0, 16).map((r, i) => (
               <li key={r.id}>
-                <button type="button" onClick={() => onInspect(r.id)} className={`flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left text-xs ${r.id === inspectId ? 'bg-sky-50' : 'hover:bg-slate-50'} ${r.alive ? 'text-slate-700' : 'text-slate-400 line-through'}`}>
+                <button type="button" onClick={() => onInspect(r.id)} className={`flex w-full items-center gap-2 rounded-full px-1.5 py-1 text-left text-xs ${r.id === inspectId ? 'bg-sky-50' : 'hover:bg-slate-50'} ${r.alive ? 'text-slate-700' : 'text-slate-400 line-through'}`}>
                   <span className="w-5 text-right tabular-nums text-slate-400">{i + 1}</span>
                   <span className="flex-1 truncate">{r.label}</span>
                   <span className="tabular-nums">{r.alive ? r.length.toFixed(0) : t.leaders.dead}</span>

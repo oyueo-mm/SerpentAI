@@ -46,13 +46,15 @@ export interface ApexParams {
   wHunt: number; huntLen: number; huntLead: number;
   /** Encirclement: value of the room (up to trapNeed cells) a plan takes away from a nearby opponent, per unit of its worth. */
   wTrap: number; trapNeed: number;
+  /** Duel: weight of the opponents' predicted deaths when they react to the plan step by step (simulated, see duelValue). */
+  wDuel: number;
 }
 
 /** Hand-set starting point of the tuning. */
 export const BASE_APEX: ApexParams = {
   foodTau: 3, wField: 0.25, fieldLen: 120, wFar: 0, farLen: 300, lead: 0, contested: 0.5, margin: 18, wClear: 40, wRisk: 0.5, riskTau: 1.2, hostile: 0.2,
   wBoost: 1, wSpace: 0.6, spaceNeed: 160, spaceGrow: 0, wKill: 0.5, wWall: 20,
-  bounty: 0, wHunt: 0, huntLen: 150, huntLead: 0.6, wTrap: 0, trapNeed: 300,
+  bounty: 0, wHunt: 0, huntLen: 150, huntLead: 0.6, wTrap: 0, trapNeed: 300, wDuel: 0,
 };
 /** Selected on seeds 810000–810023 among 14 variants, confirmed on 830000–830047 (docs/EXPERIMENTS.md §Apex). */
 export const DEFAULT_APEX: ApexParams = {
@@ -522,6 +524,95 @@ export class ApexPlanner {
     return P.wTrap * v;
   }
 
+  /** Per duel opponent: until when a cell is blocked for its head (bodies already there), and from when our plan blocks it. */
+  private rivals: { o: SceneHead; until: Float32Array; from: Float32Array; no: Int32Array }[] = [];
+  private rivalPool: { until: Float32Array; from: Float32Array; no: Int32Array }[] = [];
+  private rivalNo = 0;
+  private buildRivals(): void {
+    const { s, N } = this, M = N * N;
+    this.rivals = [];
+    if (this.params.wDuel <= 0) return;
+    const close = s.heads.filter((o) => Math.hypot(o.x - s.x, o.y - s.y) < 440).sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y)).slice(0, 3);
+    close.forEach((o, i) => {
+      let g = this.rivalPool[i];
+      if (!g || g.until.length !== M) g = this.rivalPool[i] = { until: new Float32Array(M), from: new Float32Array(M), no: new Int32Array(M) };
+      g.until.fill(0);
+      const hr = o.headR ?? o.r;
+      for (let k = 0; k < s.nSeg; k++) {
+        if (s.owner[k] === o.id) continue;
+        const R = hr + s.sr[k], e = s.expiry[k];
+        const x0 = Math.max(0, Math.floor((Math.min(s.ax[k], s.bx[k]) - R - this.ox) / CELL)), x1 = Math.min(N - 1, Math.floor((Math.max(s.ax[k], s.bx[k]) + R - this.ox) / CELL));
+        const y0 = Math.max(0, Math.floor((Math.min(s.ay[k], s.by[k]) - R - this.oy) / CELL)), y1 = Math.min(N - 1, Math.floor((Math.max(s.ay[k], s.by[k]) + R - this.oy) / CELL));
+        for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) {
+          const c = cy * N + cx;
+          if (g.until[c] < e && this.segDist(k, this.ox + (cx + 0.5) * CELL, this.oy + (cy + 0.5) * CELL) < hr) g.until[c] = e;
+        }
+      }
+      this.rivals.push({ o, ...g });
+    });
+  }
+
+  /** How far ahead (steps of ESC_DT) the simulated opponents look: careless, ordinary, careful. */
+  private static readonly WITS = [4, 8, 13];
+  /**
+   * Expected gain from opponents that die although they react: each of them is played forward against this plan, seeing
+   * at every moment only what is already there, and turns to the clearest side whenever its way ahead is blocked.
+   */
+  private duelValue(leaf: number): number {
+    const { s, N, params: P } = this, dt = ApexPlanner.ESC_DT;
+    if (!this.rivals.length) return 0;
+    const m = this.samplePlan(leaf), X = this.pathX, Y = this.pathY;
+    let v = 0;
+    for (const { o, until, from, no } of this.rivals) {
+      const mark = ++this.rivalNo, R = o.hitR ?? o.r + s.r, k = Math.ceil(R / CELL);
+      for (let i = 0; i < m; i++) {
+        const gx = Math.floor((X[i] - this.ox) / CELL), gy = Math.floor((Y[i] - this.oy) / CELL);
+        for (let cy = Math.max(0, gy - k); cy <= Math.min(N - 1, gy + k); cy++) for (let cx = Math.max(0, gx - k); cx <= Math.min(N - 1, gx + k); cx++) {
+          const dx = this.ox + (cx + 0.5) * CELL - X[i], dy = this.oy + (cy + 0.5) * CELL - Y[i], c = cy * N + cx;
+          if (dx * dx + dy * dy < R * R && no[c] !== mark) { no[c] = mark; from[c] = i * dt; }
+        }
+      }
+      const hr = o.headR ?? o.r;
+      /** Blocked at time t, as known at time `now`. */
+      const hit = (x: number, y: number, t: number, now: number) => {
+        if (s.wallDist(x, y) < hr) return true;
+        const cx = Math.floor((x - this.ox) / CELL), cy = Math.floor((y - this.oy) / CELL);
+        if (cx < 0 || cy < 0 || cx >= N || cy >= N) return false;
+        const c = cy * N + cx;
+        return until[c] > t || (no[c] === mark && from[c] <= now);
+      };
+      const step = o.speed * dt, steps = m + 4;
+      let gain = 0;
+      for (const wit of ApexPlanner.WITS) {
+        let x = o.x, y = o.y, h = o.heading, dead = -1, turn = 0;
+        for (let i = 0; i < steps; i++) {
+          const t = (i + 1) * dt;
+          if (i % 2 === 0) {
+            let bestFree = -1;
+            for (const q of ApexPlanner.DODGE) {
+              let ax = x, ay = y, ah = h, free = 0;
+              for (; free < wit; free++) {
+                if (free < 7) ah += q * o.turnRate * dt;
+                ax += Math.cos(ah) * step; ay += Math.sin(ah) * step;
+                if (hit(ax, ay, t + free * dt, i * dt)) break;
+              }
+              if (free > bestFree) { bestFree = free; turn = q; }
+              if (free === wit) break;
+            }
+          }
+          h += turn * o.turnRate * dt;
+          x += Math.cos(h) * step; y += Math.sin(h) * step;
+          if (hit(x, y, t, t)) { dead = t; break; }
+        }
+        if (dead > 0) gain += Math.exp(-dead / 3);
+      }
+      v += (gain / ApexPlanner.WITS.length) * (Math.min(900, s.deathDrop * o.length) + P.bounty);
+    }
+    return P.wDuel * v;
+  }
+  /** Order in which a simulated opponent tries its turns (straight on if it can). */
+  private static readonly DODGE = [0, 0.5, -0.5, 1, -1];
+
   // Escape manoeuvres of nearby opponents: [opponent][manoeuvre] = sampled positions until blocked by existing bodies.
   private escapes: { o: SceneHead; free: number; paths: Float64Array[] }[] = [];
   private static readonly ESC_DT = 0.1;
@@ -634,7 +725,7 @@ export class ApexPlanner {
     this.buildHazard();
     this.buildArrival();
     this.buildFood();
-    this.buildEscapes();
+    this.buildEscapes(); this.buildRivals();
     this.eatenLen = 0; this.n = 1;
     this.bits.fill(0, 0, this.words);
     this.nx[0] = s.x; this.ny[0] = s.y; this.nh[0] = s.heading; this.nt[0] = 0; this.nparent[0] = -1; this.eatN[0] = 0; this.eatAt[0] = 0;
@@ -693,7 +784,7 @@ export class ApexPlanner {
     for (const leaf of beam) {
       const c = cands[this.nroot[leaf]];
       const room = this.territory(leaf, need) / need;
-      const space = P.wSpace * (200 + s.length) * (1 - room) * (1 - room), kill = this.killValue(leaf) + this.trapValue(leaf);
+      const space = P.wSpace * (200 + s.length) * (1 - room) * (1 - room), kill = this.killValue(leaf) + this.trapValue(leaf) + this.duelValue(leaf);
       const total = this.nscore[leaf] - space + kill;
       if (reached && (c.dead || total > c.total)) {
         Object.assign(c, { dead: false, pruned: false, total, food: this.nfood[leaf], field: this.nfield[leaf], clearance: P.wClear * this.nclear[leaf],
@@ -709,6 +800,30 @@ export class ApexPlanner {
     const value = (c: ApexCandidate) => (c.dead ? -1e9 + c.deadTime * 1e6 : c.total) - 0.02 * Math.abs(c.turn - prevTurn);
     for (let i = 1; i < cands.length; i++) if (value(cands[i]) > value(cands[best])) best = i;
     return { turn: cands[best].turn, boost: cands[best].boost, best, candidates: cands };
+  }
+
+  /** Obstacle and hazard maps only (no search), for policies that steer by themselves. */
+  observe(scene: Scene, committed: ApexCommitted[] = []): void {
+    this.s = scene;
+    this.alloc(scene.view);
+    this.ox = scene.x - scene.view; this.oy = scene.y - scene.view;
+    this.buildObstacles(); this.buildHazard();
+    this.eatenLen = 0; this.n = 1; this.nt[0] = 0; this.nboost[0] = 0; this.eatN[0] = 0;
+    const food = scene.nFood; scene.nFood = 0;
+    this.commit(committed);
+    scene.nFood = food;
+  }
+
+  /** Circling at `turn` for `seconds` (default: one full circle) from the root: tightest gap (u) and highest crossing risk on the way. */
+  circle(turn: number, seconds = (2 * Math.PI) / (Math.abs(turn) * this.s.turnRate)): { room: number; risk: number } {
+    const s = this.s, om = turn * s.turnRate, steps = Math.ceil(seconds / DT);
+    let x = this.nx[0], y = this.ny[0], h = this.nh[0], room = FAR, risk = 0;
+    for (let i = 0; i < steps; i++) {
+      x += Math.cos(h + om * DT * 0.5) * s.cruise * DT; y += Math.sin(h + om * DT * 0.5) * s.cruise * DT; h += om * DT;
+      const t = this.nt[0] + (i + 1) * DT;
+      room = Math.min(room, this.bodyDist(x, y, t) - s.r); risk = Math.max(risk, this.risk(x, y, t));
+    }
+    return { room, risk };
   }
 
   /** Predicted head position when the planned action takes effect (= the current position without latency). */

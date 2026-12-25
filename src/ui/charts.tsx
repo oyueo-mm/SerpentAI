@@ -2,11 +2,11 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { t } from '../i18n';
 
 /**
- * Small SVG chart kit for the analysis pages. Colours: categorical slots in fixed order (validated:
- * blue, orange, aqua — all-pairs CVD ΔE ≥ 9.2 on white), single-series charts use slot 1 only. Every chart
- * card has a table view (aqua is < 3:1 on white, so values are always available as text too).
+ * Small SVG chart kit for the analysis pages. Colours: categorical slots in fixed order, stepped per theme in index.css
+ * (first three validated all-pairs on both card surfaces: gold, blue, pink; CVD ΔE ≥ 10). Single-series charts use slot
+ * 1 only. Every chart card has a table view, so values are always available as text too.
  */
-export const SERIES = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6', '#e34948'];
+export const SERIES = ['var(--s1)', 'var(--s2)', 'var(--s3)', '#1f9a63', '#8f5ad0', '#c8542f'];
 const INK = { primary: 'var(--ink)', secondary: 'var(--ink-2)', muted: 'var(--ink-3)', grid: 'var(--grid)', axis: 'var(--axis)' };
 
 export interface Interval { mean: number; lo: number; hi: number; n?: number }
@@ -36,14 +36,14 @@ export function fmtCI(x: Interval | undefined, d = 1, scale = 1): string {
 export function Card({ title, subtitle, children, table, testId }: { title: string; subtitle?: ReactNode; children: ReactNode; table?: ReactNode; testId?: string }) {
   const [showTable, setShowTable] = useState(false);
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-4" data-testid={testId}>
+    <section className="rounded-[1.75rem] bg-white p-5 sm:p-7" data-testid={testId}>
       <div className="mb-3 flex items-start justify-between gap-3">
         <div>
-          <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
-          {subtitle && <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>}
+          <h3 className="display text-2xl text-slate-900">{title}</h3>
+          {subtitle && <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-500">{subtitle}</p>}
         </div>
         {table && (
-          <button type="button" onClick={() => setShowTable((s) => !s)} className="shrink-0 rounded-md px-2 py-1 text-xs text-sky-700 hover:bg-sky-50" aria-pressed={showTable}>
+          <button type="button" onClick={() => setShowTable((s) => !s)} className="min-h-10 shrink-0 rounded-full bg-slate-100 px-4 text-sm font-bold text-slate-700 hover:bg-slate-200" aria-pressed={showTable}>
             {showTable ? '차트 보기' : '표 보기'}
           </button>
         )}
@@ -55,7 +55,7 @@ export function Card({ title, subtitle, children, table, testId }: { title: stri
 
 export function Table({ head, rows }: { head: string[]; rows: (string | number)[][] }) {
   return (
-    <table className="w-full text-xs">
+    <table className="w-full text-sm">
       <thead><tr className="border-b border-slate-200 text-left text-slate-500">{head.map((h) => <th key={h} className="px-2 py-1.5 font-medium">{h}</th>)}</tr></thead>
       <tbody>{rows.map((r, i) => <tr key={i} className="border-b border-slate-100 last:border-0">{r.map((c, j) => <td key={j} className={`px-2 py-1.5 ${j > 0 ? 'tabular-nums' : ''} text-slate-700`}>{c}</td>)}</tr>)}</tbody>
     </table>
@@ -164,7 +164,7 @@ export function Lines({ series, xLabel, yLabel, height = 220 }: { series: { labe
           </g>
         )}
       </svg>
-      <p className="text-[11px] text-slate-400">{yLabel}</p>
+      <p className="text-xs text-slate-400">{yLabel}</p>
     </div>
   );
 }
@@ -202,10 +202,10 @@ export function StackedBars({ rows, parts, unit = 'ms' }: { rows: { label: strin
 export function Page({ title, intro, children }: { title: string; intro?: ReactNode; children: ReactNode }) {
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto max-w-6xl space-y-4 p-4 sm:p-6">
+      <div className="mx-auto max-w-6xl space-y-5 p-4 pb-16 pt-8 sm:p-10">
         <div>
-          <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
-          {intro && <div className="mt-1 max-w-3xl text-sm text-slate-600">{intro}</div>}
+          <h2 className="display text-4xl text-slate-900 sm:text-6xl">{title}</h2>
+          {intro && <div className="mt-4 max-w-3xl text-base leading-relaxed text-slate-600">{intro}</div>}
         </div>
         {children}
       </div>
@@ -215,7 +215,7 @@ export function Page({ title, intro, children }: { title: string; intro?: ReactN
 
 export function Missing({ what, how }: { what: string; how: string }) {
   return (
-    <div className="rounded-xl border border-dashed border-slate-300 bg-white p-4 text-sm text-slate-500">
+    <div className="rounded-[1.75rem] bg-white p-6 text-sm text-slate-500">
       <p>{what}: {t.common.notMeasured}</p>
       <p className="mt-1 font-mono text-xs text-slate-400">{how}</p>
     </div>

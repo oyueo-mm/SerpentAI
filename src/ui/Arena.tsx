@@ -10,8 +10,7 @@ import type { Camera } from '../render/renderer';
 import { GameCanvas } from './GameCanvas';
 import { Icon, IconButton, downloadText, formatTime } from './kit';
 import { SettingsPanel } from './SettingsPanel';
-import { NIGHT_THEME } from '../render/themes';
-import { DEFAULT_THEME } from '../render/renderer';
+import { DAY_THEME, NIGHT_THEME } from '../render/themes';
 import { EnvironmentPicker } from './EnvironmentPicker';
 import { environment, type Environment } from './environments';
 import { Minimap, TopList } from './Hud';
@@ -35,7 +34,11 @@ interface Props {
   mode: 'play' | 'watch';
   models: MlpModelFile[];
   active: boolean;
+  launch?: Launch | null;
 }
+
+/** A match requested from another page (home screen). */
+export interface Launch { mode: 'play' | 'watch'; env: string; /** Policy to follow (watch). */ focus?: string; at: number }
 
 /** Play / Watch page. Each arena owns its own simulation worker, so switching pages keeps both matches. */
 function loadBest(): number {
@@ -45,7 +48,7 @@ function loadBest(): number {
 /** Below the lg breakpoint the drawers overlay the game, so only one may be open at a time. */
 const narrow = () => typeof window !== 'undefined' && window.innerWidth < 1024;
 
-export function Arena({ mode, models, active }: Props) {
+export function Arena({ mode, models, active, launch }: Props) {
   const sim = useSimulation();
   // View-only camera: lives outside the simulation and survives selection, speed changes and restarts.
   const [camera] = useState(() => new CameraController());
@@ -58,7 +61,7 @@ export function Arena({ mode, models, active }: Props) {
   const autoQ = useRef(new AutoQuality(autoLvl));
   const level: QualityLevel = qualitySetting === 'auto' ? autoLvl : qualitySetting;
   const changeQuality = (q: QualitySetting) => { setQualitySetting(q); saveQualitySetting(q); };
-  const theme = useTheme() === 'night' ? NIGHT_THEME : DEFAULT_THEME;
+  const theme = useTheme() === 'night' ? NIGHT_THEME : DAY_THEME;
   const learnedIds = models.map((m) => m.id);
   const [arena, setArena] = useState<ArenaSettings>(() => defaultArena(mode, learnedIds));
   const [applied, setApplied] = useState<ArenaSettings>(arena);
@@ -73,8 +76,10 @@ export function Arena({ mode, models, active }: Props) {
   const touch = useRef<{ heading: number | null; boost: boolean }>({ heading: null, boost: false });
   const fileInput = useRef<HTMLInputElement>(null);
   const started = useRef(false);
+  const launched = useRef(0);
 
-  const focusFor = (a: ArenaSettings) => (mode === 'play' ? 0 : Math.max(0, toMatchConfig(mode, a).agents.findIndex((x) => x.policy === 'apex')));
+  const star = useRef('apex');
+  const focusFor = (a: ArenaSettings) => (mode === 'play' ? 0 : Math.max(0, toMatchConfig(mode, a).agents.findIndex((x) => x.policy === star.current)));
 
   const start = useCallback((a: ArenaSettings) => {
     const focus = focusFor(a);
@@ -87,9 +92,14 @@ export function Arena({ mode, models, active }: Props) {
   // Start when the page becomes active; pause when leaving.
   useEffect(() => {
     if (!active) { sim.api.setRunning(false); return; }
-    if (!started.current) { started.current = true; start(applied); }
+    if (launch && launch.mode === mode && launch.at !== launched.current) {
+      launched.current = launch.at;
+      started.current = true;
+      star.current = launch.focus ?? 'apex';
+      pickEnv(environment(launch.env) ?? environment('mixed')!);
+    } else if (!started.current) { started.current = true; start(applied); }
     else sim.api.setRunning(running);
-  }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [active, launch]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { if (active) sim.api.debug(ui.rightOpen || Object.values(ui.debug).some(Boolean)); }, [active, ui.rightOpen, ui.debug, sim.api]);
   useEffect(() => { if (active) sim.api.focus(inspectId); }, [active, inspectId, sim.api]);
@@ -107,8 +117,9 @@ export function Arena({ mode, models, active }: Props) {
   };
   const pickEnv = (e: Environment) => {
     const base = defaultArena(mode, learnedIds);
-    // Watching an arena without Apex would leave nothing to follow: it always takes part there.
-    const bots = e.id === 'mixed' ? base.bots : mode === 'watch' ? { ...e.bots, apex: Math.max(1, e.bots.apex ?? 0) } : e.bots;
+    // The followed AI always takes part, whatever the arena's own line-up is.
+    const own = e.id === 'mixed' ? base.bots : e.bots;
+    const bots = mode === 'watch' ? { ...own, [star.current]: Math.max(1, own[star.current] ?? 0) } : own;
     const next = { ...base, env: e.id, bots, foodTarget: e.foodTarget, actionDelay: e.actionDelay ?? 0, seed: arena.seed + 1 };
     setPicker(false);
     setArena(next);
@@ -175,7 +186,7 @@ export function Arena({ mode, models, active }: Props) {
     <div className="flex h-full min-h-0 flex-col">
       <div className="relative flex min-h-0 flex-1">
         {ui.settingsOpen && (
-          <aside className="absolute inset-y-0 left-0 z-30 w-[min(20rem,90vw)] border-r border-slate-200 bg-white shadow-xl lg:static lg:shadow-none">
+          <aside className="absolute inset-y-0 left-0 z-30 w-[min(20rem,90vw)] bg-white lg:static">
             <SettingsPanel quality={qualitySetting} effectiveQuality={level} onQuality={changeQuality} arena={arena} onArena={setArena} ui={ui} onUi={setUi} models={models} onApply={() => { restart(0); }} onClose={() => setUi({ ...ui, settingsOpen: false })} />
           </aside>
         )}
@@ -188,65 +199,65 @@ export function Arena({ mode, models, active }: Props) {
             onView={(cam, w, h) => { view.current = { cam, w, h }; }}
           />
           {camMode !== 'follow' && (
-            <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-lg bg-toast/90 px-3 py-1 text-[11px] text-on-solid" data-testid="camera-hint">
+            <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-toast px-4 py-1.5 text-xs font-semibold text-on-solid" data-testid="camera-hint">
               {camMode === 'free' ? t.camera.freeHint : t.camera.overviewHint}
             </div>
           )}
           <div className="pointer-events-none absolute left-3 top-3 flex flex-col items-start gap-2" data-testid="hud">
             <div className="flex gap-2">
               {mode === 'play' && me && (
-                <div className="flex items-baseline gap-3 rounded-xl bg-white/75 px-3 py-2 text-xs shadow-sm backdrop-blur">
-                  <span className="text-2xl font-bold leading-none tabular-nums text-slate-900" data-testid="my-length" aria-label={t.hud.length}>{me.alive ? me.length.toFixed(0) : 0}</span>
+                <div className="flex items-baseline gap-3 rounded-3xl bg-hud/85 px-5 py-2.5 text-sm">
+                  <span className="display text-4xl leading-none tabular-nums text-slate-900" data-testid="my-length" aria-label={t.hud.length}>{me.alive ? me.length.toFixed(0) : 0}</span>
                   {me.alive && rank > 0 && <span className="text-slate-500">{t.hud.rank} <b className="tabular-nums text-slate-800">{rank}</b></span>}
                   <span className="text-slate-500">{t.hud.kills} <b className="tabular-nums text-slate-800">{me.kills}</b></span>
                 </div>
               )}
-              <div className="flex items-center rounded-xl bg-white/75 px-3 py-2 text-xs tabular-nums text-slate-600 shadow-sm backdrop-blur" data-testid="sim-time">{formatTime(sim.ui.time)}</div>
+              <div className="flex items-center rounded-3xl bg-hud/85 px-4 py-2 text-sm font-semibold tabular-nums text-slate-700" data-testid="sim-time">{formatTime(sim.ui.time)}</div>
             </div>
             {!ui.rightOpen && <span className="hidden sm:block"><TopList leaders={sim.ui.leaders} focusId={mode === 'play' ? 0 : inspectId} onSelect={mode === 'watch' ? setInspectId : undefined} /></span>}
           </div>
           {!(mode === 'play' && help && !coarse) && <div className="pointer-events-none absolute right-3 top-3"><Minimap frame={sim.frame} theme={theme} /></div>}
-          {toast && !humanDead && <div key={toast.at} className="pop pointer-events-none absolute inset-x-0 top-1/4 text-center text-3xl font-black text-amber-600 drop-shadow" role="status" data-testid="kill-toast">{t.hud.killToast(toast.n)}</div>}
+          {toast && !humanDead && <div key={toast.at} className="pop pointer-events-none absolute inset-x-0 top-1/4 text-center display text-6xl text-sky-600" role="status" data-testid="kill-toast">{t.hud.killToast(toast.n)}</div>}
           {mode === 'play' && help && !coarse && (
-            <div className="absolute right-3 top-3 max-w-xs rounded-lg bg-white/90 p-3 text-xs text-slate-600 shadow-sm backdrop-blur" data-testid="controls-help">
+            <div className="absolute right-3 top-3 max-w-xs space-y-1 rounded-3xl bg-hud/85 p-5 text-sm text-slate-600" data-testid="controls-help">
               <div className="mb-1 flex items-center justify-between"><span className="font-semibold text-slate-800">{t.controls.title}</span><button type="button" onClick={() => setHelp(false)} className="text-slate-400 hover:text-slate-700" aria-label={t.common.close}>{Icon.close}</button></div>
               <p>{t.controls.mouse}</p><p>{t.controls.keys}</p><p>{t.controls.pause}</p><p>{t.controls.camera}</p>
             </div>
           )}
           {humanDead && (
-            <div className="absolute inset-0 z-10 flex items-center justify-center bg-slate-50/50 backdrop-blur-[2px]" data-testid="death-overlay">
-              <div className="pop w-[min(20rem,90vw)] rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-2xl">
-                <div className="text-sm font-medium text-slate-500">{t.hud.dead}</div>
-                <div className="mt-1 text-5xl font-black tabular-nums tracking-tight text-slate-900" data-testid="final-length">{life.peak.toFixed(0)}</div>
-                <div className={`mt-1 text-xs font-semibold ${life.record ? 'text-amber-600' : 'text-slate-400'}`}>{life.record ? t.hud.newBest : `${t.hud.best} ${best.toFixed(0)}`}</div>
-                <div className="mt-4 flex justify-center gap-6 text-sm text-slate-600">
-                  <span>{t.hud.kills} <b className="tabular-nums text-slate-900">{me?.kills ?? 0}</b></span>
-                  <span>{t.hud.lived} <b className="tabular-nums text-slate-900">{formatTime(life.time)}</b></span>
+            <div className="absolute inset-0 z-10 flex items-center justify-center bg-slate-50/70" data-testid="death-overlay">
+              <div className="pop w-[min(24rem,92vw)] rounded-[2rem] bg-sun p-8 text-center text-leaf">
+                <div className="text-base font-bold">{t.hud.dead}</div>
+                <div className="mt-1 display text-8xl tabular-nums" data-testid="final-length">{life.peak.toFixed(0)}</div>
+                <div className={`mt-1 text-sm font-bold ${life.record ? 'text-[#a8280f]' : ''}`}>{life.record ? t.hud.newBest : `${t.hud.best} ${best.toFixed(0)}`}</div>
+                <div className="mt-4 flex justify-center gap-6 text-base">
+                  <span>{t.hud.kills} <b className="tabular-nums">{me?.kills ?? 0}</b></span>
+                  <span>{t.hud.lived} <b className="tabular-nums">{formatTime(life.time)}</b></span>
                 </div>
-                <button type="button" onClick={() => restart(1)} data-testid="respawn" className="btn-solid mt-5 h-11 w-full rounded-xl text-sm font-semibold">{t.hud.respawn}</button>
-                <button type="button" onClick={() => setPicker(true)} className="mt-2 h-10 w-full rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">{t.env.title}</button>
+                <button type="button" onClick={() => restart(1)} data-testid="respawn" className="mt-6 h-13 w-full rounded-full bg-leaf text-lg font-bold text-cream">{t.hud.respawn}</button>
+                <button type="button" onClick={() => setPicker(true)} className="mt-2 h-11 w-full rounded-full text-base font-bold hover:bg-leaf/10">{t.env.other}</button>
               </div>
             </div>
           )}
-          {sim.ui.ended && mode === 'watch' && <div className="absolute inset-x-0 top-14 mx-auto w-fit rounded-lg bg-white px-3 py-1.5 text-sm shadow">{t.hud.ended}</div>}
+          {sim.ui.ended && mode === 'watch' && <div className="absolute inset-x-0 top-14 mx-auto w-fit rounded-full bg-white px-4 py-2 text-sm font-bold">{t.hud.ended}</div>}
           {mode === 'play' && coarse && !humanDead && <TouchControls state={touch} />}
           {picker && <EnvironmentPicker current={env.id} onPick={pickEnv} onClose={() => setPicker(false)} />}
-          {notice && <div className="absolute bottom-3 left-1/2 z-20 -translate-x-1/2 rounded-lg bg-toast/90 px-3 py-1.5 text-xs text-on-solid" role="status">{notice}</div>}
-          {sim.ui.error && <div className="absolute inset-x-3 top-14 z-20 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700" role="alert">{t.app.workerError(sim.ui.error)}</div>}
+          {notice && <div className="absolute bottom-3 left-1/2 z-20 -translate-x-1/2 rounded-full bg-toast px-4 py-2 text-sm font-semibold text-on-solid" role="status">{notice}</div>}
+          {sim.ui.error && <div className="absolute inset-x-3 top-14 z-20 rounded-2xl bg-rose-50 px-4 py-2 text-xs text-rose-700" role="alert">{t.app.workerError(sim.ui.error)}</div>}
         </div>
         {ui.rightOpen && (
-          <aside className="absolute inset-y-0 right-0 z-30 w-[min(20rem,90vw)] border-l border-slate-200 bg-white shadow-xl lg:static lg:shadow-none">
+          <aside className="absolute inset-y-0 right-0 z-30 w-[min(20rem,90vw)] bg-white lg:static">
             <AnalysisPanel frame={sim.frame} inspectId={inspectId} onInspect={setInspectId} leaders={sim.ui.leaders} records={sim.ui.records} stats={sim.ui.stats} fps={fps} time={sim.ui.time} models={models} view={view}
               sensingSetting={applied.sensing} perception={ui.debug.perception} onPerception={(v) => setUi((u) => ({ ...u, debug: { ...u.debug, perception: v } }))} />
           </aside>
         )}
       </div>
-      <footer className="flex h-12 shrink-0 items-center gap-0.5 border-t border-slate-200 bg-white px-2" data-testid="dock">
+      <footer className="flex h-14 shrink-0 items-center gap-0.5 bg-white px-2 sm:px-4" data-testid="dock">
         <IconButton label={running ? t.dock.pause : t.dock.play} onClick={toggleRun} testId="play-pause">{running ? Icon.pause : Icon.play}</IconButton>
         <span className="hidden sm:contents"><IconButton label={t.dock.step} onClick={step} testId="step">{Icon.step}</IconButton></span>
         <IconButton label={t.dock.reset} onClick={() => restart(1)} testId="reset">{Icon.reset}</IconButton>
         <button type="button" onClick={() => setPicker((o) => !o)} data-testid="env-button" aria-haspopup="dialog" aria-label={`${t.env.button}: ${env.name}`}
-          className="ml-1 flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-slate-700 hover:bg-slate-100">
+          className="ml-1 flex h-10 items-center gap-1.5 rounded-full px-2.5 text-sm font-bold text-slate-700 hover:bg-slate-100 lg:bg-slate-100 lg:px-4 lg:hover:bg-slate-200">
           {Icon.arena}<span className="hidden max-w-32 truncate lg:inline">{env.name}</span>
         </button>
         <div className="mx-1 hidden h-6 w-px bg-slate-200 sm:block" />
@@ -254,15 +265,15 @@ export function Arena({ mode, models, active }: Props) {
         <div className="flex-1" />
         {/* Phones: one button cycling follow → free → overview (the dock must fit 360 px). */}
         <button type="button" onClick={() => camera.setMode(camMode === 'follow' ? 'free' : camMode === 'free' ? 'overview' : 'follow')}
-          className="flex h-9 items-center gap-0.5 rounded-lg px-1.5 text-xs font-medium text-sky-700 hover:bg-sky-50 sm:hidden" data-testid="camera-cycle" title={t.camera.tips[camMode]}
+          className="flex h-9 items-center gap-0.5 rounded-full px-1.5 text-xs font-medium text-sky-700 hover:bg-sky-50 sm:hidden" data-testid="camera-cycle" title={t.camera.tips[camMode]}
           aria-label={`${t.camera.label}: ${t.camera.modes[camMode]}`}>
           {Icon.globe}{t.camera.modes[camMode]}
         </button>
-        <div className="mr-1 hidden rounded-lg bg-slate-100 p-0.5 sm:flex" role="radiogroup" aria-label={t.camera.label} data-testid="camera-mode">
+        <div className="mr-1 hidden rounded-full bg-slate-100 p-1 sm:flex" role="radiogroup" aria-label={t.camera.label} data-testid="camera-mode">
           {(['follow', 'free', 'overview'] as const).map((m) => (
             <button key={m} type="button" role="radio" aria-checked={camMode === m} data-testid={`camera-${m}`} title={t.camera.tips[m]}
               onClick={() => camera.setMode(m)}
-              className={`h-7 rounded-md px-2 text-xs font-medium ${camMode === m ? 'bg-white text-sky-700 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}>
+              className={`min-h-9 rounded-full px-4 text-xs font-bold ${camMode === m ? 'bg-sky-600 text-on-solid' : 'text-slate-500 hover:text-slate-800'}`}>
               {t.camera.modes[m]}
             </button>
           ))}
@@ -275,7 +286,7 @@ export function Arena({ mode, models, active }: Props) {
         <div className="relative sm:hidden">
           <IconButton label={t.dock.more} onClick={() => setMoreOpen((o) => !o)} active={moreOpen} testId="dock-more">⋯</IconButton>
           {moreOpen && (
-            <div className="absolute bottom-11 right-0 z-40 flex gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-lg" role="menu" data-testid="dock-more-menu">
+            <div className="absolute bottom-11 right-0 z-40 flex gap-1 rounded-full bg-slate-200 p-1" role="menu" data-testid="dock-more-menu">
               <IconButton label={t.dock.step} onClick={() => { setMoreOpen(false); step(); }} testId="step-m">{Icon.step}</IconButton>
               <IconButton label={t.dock.save} onClick={() => { setMoreOpen(false); void save(); }} testId="save-m">{Icon.save}</IconButton>
               <IconButton label={t.dock.load} onClick={() => { setMoreOpen(false); fileInput.current?.click(); }} testId="load-m">{Icon.load}</IconButton>

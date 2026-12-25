@@ -27,18 +27,40 @@ export const SHIFT_THEME: Theme = {
   shadow: true,
 };
 
-/** Dark presentation look (README recordings). */
+const CANDY = ['#ff7a5c', '#ffc83d', '#6cc7f5', '#ff9ec7', '#8ddcae', '#ffa94d', '#c3a6ff', '#fff4d6', '#ff5d73', '#b6e05a', '#4fd1c5', '#f58ae0', '#ffdf80', '#7fa8ff', '#e0b088', '#5fe08a'];
+const PAINT = ['#e8452a', '#1f7d4b', '#2f6fd0', '#d63d86', '#e07b00', '#7a4fd0', '#0f8a8a', '#a8322a', '#5d8a12', '#b8501a', '#3a4fb8', '#b03aa8', '#17332a', '#c79200', '#8a5a34', '#127a9c'];
+
+/** Site look after dark: a deep-green garden with candy-coloured worms. */
 export const NIGHT_THEME: Theme = {
   ...DEFAULT_THEME,
-  background: '#0b1220',
-  grid: '#16213a',
-  wall: '#050914',
-  wallEdge: '#3b82f6',
-  labelInk: 'rgba(226, 232, 240, 0.72)',
-  hudTrack: '#24314f',
+  background: '#17332a',
+  grid: '#1f4236',
+  wall: '#0c1d17',
+  wallEdge: '#ffc83d',
+  labelInk: 'rgba(255, 244, 214, 0.8)',
+  hudTrack: '#2b5142',
+  hudFill: '#ffc83d',
+  hudBoostOn: '#8ddcae',
+  hudBoostOff: '#456c5b',
   fancy: true,
-  snakes: DEFAULT_THEME.snakes.map((_, i) => hsl((i * 137.5 + 165) % 360, 0.8, 0.56)),
-  pellets: DEFAULT_THEME.pellets.map((_, i) => hsl((i * 45 + 20) % 360, 0.9, 0.66)),
+  snakes: CANDY,
+  pellets: ['#ffc83d', '#ff7a5c', '#8ddcae', '#6cc7f5', '#ff9ec7', '#fff4d6', '#ffa94d', '#c3a6ff'],
+};
+
+/** Site look by day: painted worms on cream paper. */
+export const DAY_THEME: Theme = {
+  ...DEFAULT_THEME,
+  background: '#fbf2d9',
+  grid: '#f0e4c1',
+  wall: '#24503f',
+  wallEdge: '#e8452a',
+  labelInk: 'rgba(23, 51, 42, 0.75)',
+  hudTrack: '#e6d9b3',
+  hudFill: '#e8452a',
+  hudBoostOn: '#1f7d4b',
+  hudBoostOff: '#cbbd93',
+  snakes: PAINT,
+  pellets: ['#e8452a', '#e07b00', '#1f7d4b', '#2f6fd0', '#d63d86', '#7a4fd0', '#0f8a8a', '#c79200'],
 };
 
 /** Diagnostic variant: the shifted colours with physical body thickness and no shadow. */

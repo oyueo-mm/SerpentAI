@@ -11,10 +11,10 @@ interface Step { role: Role; gen: number; accepted: boolean; gain: number; lo: n
 export interface EvolutionData { seeds: [number, number]; seconds: number; rows: Row[]; log: Step[] }
 type Role = 'survivor' | 'scorer' | 'hunter';
 
-const ROLES: { id: Role; name: string; goal: string; colors: [string, string] }[] = [
-  { id: 'survivor', name: '생존 부문', goal: '끝까지 살아남기', colors: ['#34d399', '#22d3ee'] },
-  { id: 'scorer', name: '점수 부문', goal: '가장 크게 자라기', colors: ['#fbbf24', '#f97316'] },
-  { id: 'hunter', name: '처치 부문', goal: '가장 많이 쓰러뜨리기', colors: ['#fb7185', '#a855f7'] },
+const ROLES: { id: Role; name: string; goal: string; field: string }[] = [
+  { id: 'survivor', name: '생존 부문', goal: '끝까지 살아남기', field: 'bg-mint' },
+  { id: 'scorer', name: '점수 부문', goal: '가장 크게 자라기', field: 'bg-peach' },
+  { id: 'hunter', name: '처치 부문', goal: '가장 많이 쓰러뜨리기', field: 'bg-coral' },
 ];
 const ENV_NAMES: Record<string, { name: string; desc: string }> = {
   mixed: { name: '기본 경기장', desc: '여러 AI 11마리' }, swarm: { name: '대혼전', desc: '약한 AI 16마리' }, pack: { name: '사냥꾼 무리', desc: '사냥꾼 5, 공격형 3' }, duel: { name: '1 대 1 결투', desc: '좁은 링에 사냥꾼 하나' },
@@ -28,12 +28,12 @@ const METRICS: { key: Metric; label: string; unit: string; scale: number; digits
 ];
 
 /** One dot per generation: filled where a challenger replaced the champion. */
-function Lineage({ steps, colors }: { steps: Step[]; colors: [string, string] }) {
+function Lineage({ steps }: { steps: Step[] }) {
   return (
     <div className="flex flex-wrap gap-1" role="img" aria-label={`${steps.length}세대 중 ${steps.filter((s) => s.accepted).length}번 교체`}>
       {steps.map((s) => (
         <span key={s.gen} title={`${s.gen + 1}번째 도전: ${s.accepted ? '교체' : '유지'} (차이 ${s.gain.toFixed(3)}, 하한 ${s.lo.toFixed(3)}, ${s.games}판)`}
-          className={`h-3 w-3 rounded-full ${s.accepted ? '' : 'border border-slate-300'}`} style={s.accepted ? { background: `linear-gradient(135deg, ${colors[0]}, ${colors[1]})` } : undefined} />
+          className={`h-3 w-3 rounded-full border-2 border-leaf ${s.accepted ? 'bg-leaf' : ''}`} />
       ))}
     </div>
   );
@@ -50,7 +50,7 @@ export function EvolutionView({ models }: { models: MlpModelFile[] }) {
       {data ? (
         <>
           {data.log.every((s) => !s.accepted) && (
-            <p className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700" data-testid="evolution-verdict">
+            <p className="rounded-[1.75rem] bg-white px-4 py-3 text-sm text-slate-700" data-testid="evolution-verdict">
               지금까지 도전 <b>{data.log.length}번</b>, 경기 <b>{data.log.reduce((a, s) => a + s.games, 0).toLocaleString()}판</b>. 원래 Apex를 확실히 이긴 도전자는 <b>없었습니다</b>. 가중치 조정만으로는 더 강해지기 어려운 지점에 가까워 보입니다.
             </p>
           )}
@@ -58,12 +58,11 @@ export function EvolutionView({ models }: { models: MlpModelFile[] }) {
             {ROLES.map((r) => {
               const steps = data.log.filter((s) => s.role === r.id);
               return (
-                <section key={r.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-4" data-testid={`role-${r.id}`}>
-                  <div className="h-1.5 w-16 rounded-full" style={{ background: `linear-gradient(90deg, ${r.colors[0]}, ${r.colors[1]})` }} />
-                  <h3 className="mt-3 text-base font-bold text-slate-900">{r.name}</h3>
-                  <p className="text-sm text-slate-500">{r.goal}</p>
-                  <p className="my-3 text-xs text-slate-600"><b className="text-lg tabular-nums text-slate-900">{steps.filter((s) => s.accepted).length}</b>번 교체 / {steps.length}번 도전 · {steps.reduce((a, s) => a + s.games, 0).toLocaleString()}판</p>
-                  <Lineage steps={steps} colors={r.colors} />
+                <section key={r.id} className={`rounded-[1.75rem] p-6 text-leaf ${r.field}`} data-testid={`role-${r.id}`}>
+                  <h3 className="display text-3xl">{r.name}</h3>
+                  <p className="mt-1 text-base font-medium">{r.goal}</p>
+                  <p className="my-4 text-sm"><b className="display text-3xl tabular-nums">{steps.filter((s) => s.accepted).length}</b>번 교체 / {steps.length}번 도전 · {steps.reduce((a, s) => a + s.games, 0).toLocaleString()}판</p>
+                  <Lineage steps={steps} />
                 </section>
               );
             })}
@@ -72,7 +71,7 @@ export function EvolutionView({ models }: { models: MlpModelFile[] }) {
             <div className="flex flex-wrap gap-1" role="tablist">
               {METRICS.map((x) => (
                 <button key={x.key} type="button" role="tab" aria-selected={metric === x.key} onClick={() => setMetric(x.key)}
-                  className={`h-8 rounded-lg px-3 text-xs font-medium ${metric === x.key ? 'bg-sky-600 text-on-solid' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}>{x.label}</button>
+                  className={`min-h-9 rounded-full px-4 text-xs font-medium ${metric === x.key ? 'bg-sky-600 text-on-solid' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}>{x.label}</button>
               ))}
             </div>
             <Badge>시드 {data.seeds[0]}–{data.seeds[1]}</Badge><Badge>한 판 최대 {data.seconds}초</Badge><Badge>수염 = 95% 신뢰구간</Badge>

@@ -6,7 +6,7 @@ const listeners = new Set<() => void>();
 let current: UiTheme = 'night';
 try { if (localStorage.getItem(KEY) === 'day') current = 'day'; } catch { /* storage blocked */ }
 
-const apply = () => { document.documentElement.dataset.theme = current; document.querySelector('meta[name=theme-color]')?.setAttribute('content', current === 'night' ? '#0b1220' : '#ffffff'); };
+const apply = () => { document.documentElement.dataset.theme = current; document.querySelector('meta[name=theme-color]')?.setAttribute('content', current === 'night' ? '#17332a' : '#fffdf6'); };
 apply();
 
 export function setTheme(t: UiTheme): void {

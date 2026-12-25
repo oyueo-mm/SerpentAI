@@ -26,16 +26,16 @@ export function TouchControls({ state }: { state: MutableRefObject<{ heading: nu
     <div className="touch-controls pointer-events-none absolute inset-x-0 bottom-12 z-20 flex items-end justify-between px-5">
       <div
         ref={base} data-testid="joystick" aria-label={t.controls.touch}
-        className="pointer-events-auto relative h-28 w-28 touch-none rounded-full border border-slate-300/80 bg-white/60 shadow-sm backdrop-blur"
+        className="pointer-events-auto relative h-28 w-28 touch-none rounded-full bg-hud/70"
         onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); move(e); }}
         onPointerMove={(e) => { if (e.buttons || e.pointerType === 'touch') move(e); }}
         onPointerUp={end} onPointerCancel={end}
       >
-        <div className="absolute left-1/2 top-1/2 h-12 w-12 rounded-full bg-sky-600/80 shadow" style={{ transform: `translate(calc(-50% + ${knob?.x ?? 0}px), calc(-50% + ${knob?.y ?? 0}px))` }} />
+        <div className="absolute left-1/2 top-1/2 h-12 w-12 rounded-full bg-sky-600" style={{ transform: `translate(calc(-50% + ${knob?.x ?? 0}px), calc(-50% + ${knob?.y ?? 0}px))` }} />
       </div>
       <button
         type="button" data-testid="boost-button" aria-pressed={boost}
-        className={`pointer-events-auto h-20 w-20 touch-none select-none rounded-full text-sm font-bold shadow-sm ${boost ? 'bg-teal-600 text-on-solid' : 'border border-slate-300/80 bg-white/70 text-teal-700 backdrop-blur'}`}
+        className={`pointer-events-auto h-20 w-20 touch-none select-none rounded-full text-sm font-extrabold ${boost ? 'bg-teal-600 text-on-solid' : 'bg-sun text-leaf'}`}
         onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); setB(true); }}
         onPointerUp={() => setB(false)} onPointerCancel={() => setB(false)} onContextMenu={(e) => e.preventDefault()}
       >

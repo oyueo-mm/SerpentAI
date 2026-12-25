@@ -29,7 +29,7 @@ function SummaryView({ summary, models }: { summary: PolicySummary[]; models: Ml
       <div className="mb-3 flex flex-wrap gap-1" role="tablist">
         {METRICS.map((x) => (
           <button key={x.key} type="button" role="tab" aria-selected={metric === x.key} onClick={() => setMetric(x.key)}
-            className={`h-7 rounded-md px-2 text-xs font-medium ${metric === x.key ? 'bg-sky-600 text-on-solid' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}>{x.label}</button>
+            className={`min-h-9 rounded-full px-4 text-xs font-medium ${metric === x.key ? 'bg-sky-600 text-on-solid' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}>{x.label}</button>
         ))}
       </div>
       <CiBars rows={rows} unit={m.unit} digits={m.digits} max={metric === 'winRate' || metric === 'deathRate' ? 100 : undefined} />
@@ -59,7 +59,7 @@ function LiveTournament({ models }: { models: MlpModelFile[] }) {
         <label className="flex items-center gap-2 text-sm text-slate-700">라운드
           <input type="number" min={1} max={30} value={rounds} onChange={(e) => setRounds(Math.max(1, Math.min(30, Number(e.target.value) || 1)))} className="w-16 rounded-md border border-slate-200 px-2 py-1 text-right text-sm" />
         </label>
-        <button type="button" onClick={start} disabled={running} data-testid="run-tournament" className="h-8 rounded-lg bg-sky-600 px-3 text-sm font-semibold text-on-solid disabled:opacity-50">{running ? '실행 중…' : '실행'}</button>
+        <button type="button" onClick={start} disabled={running} data-testid="run-tournament" className="h-10 rounded-full bg-sky-600 px-3 text-sm font-semibold text-on-solid disabled:opacity-50">{running ? '실행 중…' : '실행'}</button>
         {state && <span className="text-xs text-slate-500" data-testid="tournament-progress">{state.done}/{state.total} 라운드 · {(state.wallMs / 1000).toFixed(1)}초</span>}
       </div>
       {state && <div className="mt-3"><SummaryView summary={state.summary} models={models} /></div>}

@@ -3,15 +3,10 @@ import { useState, type ReactNode } from 'react';
 export function Logo({ size = 28 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-      <defs>
-        <linearGradient id="sp-body" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#0d9488" />
-          <stop offset="100%" stopColor="#2563eb" />
-        </linearGradient>
-      </defs>
-      <path d="M6 25c0-5 5-6 9.5-6S25 17.5 25 13s-4-6-8.5-6S9 8 9 8" fill="none" stroke="url(#sp-body)" strokeWidth="5.5" strokeLinecap="round" />
-      <circle cx="8.3" cy="7.2" r="1.3" fill="#fff" />
-      <circle cx="10.6" cy="9.1" r="1.3" fill="#fff" />
+      <path d="M5 25.5C5 19 12 21 16 17s-1-9 7-9.5" fill="none" stroke="#b52e15" strokeWidth="10" strokeLinecap="round" />
+      <path d="M5 25.5C5 19 12 21 16 17s-1-9 7-9.5" fill="none" stroke="#e8452a" strokeWidth="8.4" strokeLinecap="round" />
+      <circle cx="22.4" cy="5.4" r="2.5" fill="#fff" /><circle cx="24.6" cy="9.8" r="2.5" fill="#fff" />
+      <circle cx="23.3" cy="5.2" r="1.2" fill="#17332a" /><circle cx="25.5" cy="9.6" r="1.2" fill="#17332a" />
     </svg>
   );
 }
@@ -21,7 +16,7 @@ export function Section({ title, children, defaultOpen = true, right }: { title:
   return (
     <section className="border-b border-slate-100 px-4 py-3">
       <div className="flex items-center justify-between">
-        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 hover:text-slate-800">
+        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex items-center gap-1.5 text-sm font-bold text-slate-800">
           <span className={`inline-block transition-transform ${open ? 'rotate-90' : ''}`}>›</span>
           {title}
         </button>
@@ -37,13 +32,13 @@ export function Toggle({ label, checked, onChange, hint, testId }: { label: stri
     <label className="flex cursor-pointer items-start justify-between gap-3 text-sm text-slate-700">
       <span>
         {label}
-        {hint && <span className="block text-[11px] leading-tight text-slate-400">{hint}</span>}
+        {hint && <span className="block text-xs leading-tight text-slate-400">{hint}</span>}
       </span>
       <button
         type="button" role="switch" aria-checked={checked} aria-label={label} data-testid={testId} onClick={() => onChange(!checked)}
         className={`relative mt-0.5 h-5 w-9 shrink-0 rounded-full transition-colors ${checked ? 'bg-sky-600' : 'bg-slate-200'}`}
       >
-        <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-on-solid shadow transition-all ${checked ? 'left-[18px]' : 'left-0.5'}`} />
+        <span className={`absolute top-0.5 h-4 w-4 rounded-full transition-all ${checked ? 'left-[18px] bg-on-solid' : 'left-0.5 bg-slate-500'}`} />
       </button>
     </label>
   );
@@ -72,14 +67,14 @@ export function Badge({ children, tone = 'slate' }: { children: ReactNode; tone?
     slate: 'bg-slate-100 text-slate-600', sky: 'bg-sky-50 text-sky-700', teal: 'bg-teal-50 text-teal-700',
     amber: 'bg-amber-50 text-amber-700', rose: 'bg-rose-50 text-rose-700', violet: 'bg-violet-50 text-violet-700',
   };
-  return <span className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-medium ${tones[tone]}`}>{children}</span>;
+  return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${tones[tone]}`}>{children}</span>;
 }
 
 export function IconButton({ label, onClick, children, active = false, testId, disabled }: { label: string; onClick: () => void; children: ReactNode; active?: boolean; testId?: string; disabled?: boolean }) {
   return (
     <button
       type="button" onClick={onClick} aria-label={label} title={label} data-testid={testId} disabled={disabled} aria-pressed={active}
-      className={`flex h-9 min-w-9 items-center justify-center gap-1 rounded-lg px-2 text-sm font-medium transition-colors disabled:opacity-40 ${active ? 'bg-sky-50 text-sky-700' : 'text-slate-600 hover:bg-slate-100'}`}
+      className={`flex h-10 min-w-9 items-center justify-center gap-1 rounded-full px-2 sm:min-w-10 text-sm font-medium transition-colors disabled:opacity-40 ${active ? 'bg-sky-50 text-sky-700' : 'text-slate-600 hover:bg-slate-100'}`}
     >
       {children}
     </button>
@@ -89,9 +84,9 @@ export function IconButton({ label, onClick, children, active = false, testId, d
 export function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
   return (
     <div className="min-w-0">
-      <div className="text-[11px] text-slate-400">{label}</div>
+      <div className="text-xs text-slate-400">{label}</div>
       <div className="truncate text-sm font-semibold tabular-nums text-slate-800">{value}</div>
-      {sub && <div className="text-[10px] text-slate-400">{sub}</div>}
+      {sub && <div className="text-[11px] text-slate-400">{sub}</div>}
     </div>
   );
 }

@@ -52,7 +52,7 @@ export function AiViewSection({ view, head, perception, onPerception, info, sett
         <p className="rounded-md bg-sky-50 px-2 py-1.5 text-sky-800" data-testid="ai-view-ranges">
           관전 대상의 감지 범위: <b>{kindLabel}</b> — 장애물·먹이 {rg.ray.toFixed(0)} u, 상대 머리 {rg.opp.toFixed(0)} u
         </p>
-        <p className="text-[11px] text-slate-500">
+        <p className="text-xs text-slate-500">
           학습 모델(PPO·BC·DAgger)은 항상 obs-v1 고정 범위(장애물·먹이 {OBS_V1_RANGES.ray} u, 상대 {OBS_V1_RANGES.opp} u)로 판단합니다.
           휴리스틱·MPC는 설정의 "AI 감지 거리"({setting === undefined ? '기존 실험 값' : `${setting} u`})를 씁니다.
         </p>
