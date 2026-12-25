@@ -24,8 +24,10 @@ export interface PreyParams {
   ease: number;
   /** Pull (u) of the whole crowd of careless opponents, summed: where many heads pass, a long body catches some of them later. */
   crowd: number;
+  /** Arena widths (u) between which the pulls grow from nothing to full: in a cramped arena prey comes by itself and chasing it only costs lives. */
+  cramped: number; roomy: number;
 }
-export const DEFAULT_PREY: PreyParams = { weight: 1, bounty: 100, pull: 25, pullLen: 160, pullLead: 0.7, floor: 0.25, gap: 0.12, dread: 0.6, ease: 0, crowd: 0 };
+export const DEFAULT_PREY: PreyParams = { weight: 1, bounty: 100, pull: 45, pullLen: 100, pullLead: 0.7, floor: 0.25, gap: 0.12, dread: 0.6, ease: 0, crowd: 40, cramped: 1500, roomy: 2100 };
 
 interface Trust { seek: number; hold: number; x: number; y: number; h: number; seekH: number; holdH: number; wall: boolean }
 interface Track { o: SceneHead; w: number; worth: number; n: number; X: Float64Array; Y: Float64Array; late: Float32Array; no: Int32Array; stamp: number }
@@ -42,6 +44,8 @@ export class PreyModel {
   readonly tracks: Track[] = [];
   private pool: Track[] = [];
   private known = new Map<number, Trust>();
+  /** 0 … 1: how much of the pulls applies in this arena. Set by the policy. */
+  room = 1;
   private N = 0; private ox = 0; private oy = 0; private stamp = 0;
 
   constructor(readonly params: PreyParams = DEFAULT_PREY) {}
@@ -165,13 +169,14 @@ export class PreyModel {
   /** Pull towards the spot some prey passes `pullLead` seconds after t. */
   pull(x: number, y: number, t: number): number {
     const P = this.params;
+    if (this.room <= 0) return 0;
     let best = 0, sum = 0;
     for (const p of this.tracks) {
       const i = Math.min(p.n - 1, Math.round((t + P.pullLead) / DT)), v = p.w * Math.exp(-Math.hypot(p.X[i] - x, p.Y[i] - y) / P.pullLen);
       sum += v;
       if (v > best) best = v;
     }
-    return P.pull * best + P.crowd * sum;
+    return this.room * (P.pull * best + P.crowd * sum);
   }
 
   getState(): unknown { return [...this.known].map(([id, k]) => [id, { ...k }]); }
