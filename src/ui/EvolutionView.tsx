@@ -12,9 +12,9 @@ export interface EvolutionData { seeds: [number, number]; seconds: number; rows:
 type Role = 'survivor' | 'scorer' | 'hunter';
 
 const ROLES: { id: Role; name: string; goal: string; colors: [string, string] }[] = [
-  { id: 'survivor', name: '생존형', goal: '끝까지 살아남기', colors: ['#34d399', '#22d3ee'] },
-  { id: 'scorer', name: '점수형', goal: '가장 크게 자라기', colors: ['#fbbf24', '#f97316'] },
-  { id: 'hunter', name: '사냥꾼', goal: '가장 많이 쓰러뜨리기', colors: ['#fb7185', '#a855f7'] },
+  { id: 'survivor', name: '생존 부문', goal: '끝까지 살아남기', colors: ['#34d399', '#22d3ee'] },
+  { id: 'scorer', name: '점수 부문', goal: '가장 크게 자라기', colors: ['#fbbf24', '#f97316'] },
+  { id: 'hunter', name: '처치 부문', goal: '가장 많이 쓰러뜨리기', colors: ['#fb7185', '#a855f7'] },
 ];
 const ENV_NAMES: Record<string, { name: string; desc: string }> = {
   mixed: { name: '기본 경기장', desc: '여러 AI 11마리' }, swarm: { name: '대혼전', desc: '약한 AI 16마리' }, pack: { name: '사냥꾼 무리', desc: '사냥꾼 5, 공격형 3' }, duel: { name: '1 대 1 결투', desc: '좁은 링에 사냥꾼 하나' },
@@ -43,19 +43,24 @@ export function EvolutionView({ models }: { models: MlpModelFile[] }) {
   const { data, error } = useJson<EvolutionData>(`${import.meta.env.BASE_URL}data/evolution.json`);
   const [metric, setMetric] = useState<Metric>('maxLength');
   const m = METRICS.find((x) => x.key === metric)!;
-  const name = (p: string) => (p === 'hunter' || p === 'survivor' || p === 'scorer' ? `Apex ${ROLES.find((r) => r.id === p)!.name}` : p.startsWith('seed-') ? `${ROLES.find((r) => r.id === p.slice(5))!.name} (진화 전)` : policyName(p, models));
+  const name = (p: string) => (p === 'hunter' || p === 'survivor' || p === 'scorer' ? `${ROLES.find((r) => r.id === p)!.name} 챔피언` : p.startsWith('seed-') ? `${ROLES.find((r) => r.id === p.slice(5))!.name} (진화 전)` : policyName(p, models));
   const envs = data ? [...new Set(data.rows.map((r) => r.env))] : [];
   return (
-    <Page title="진화 연구소" intro={<>목표가 다른 세 Apex가 아홉 가지 극한 환경에서 서로를 상대로 겨루며 스스로를 고칩니다. 가중치를 바꾼 도전자가 <b>새로운 시드에서 확실히 이겼을 때만</b> 챔피언이 바뀝니다. 아래 성적은 진화에 한 번도 쓰지 않은 시드로 다시 잰 것입니다.</>}>
+    <Page title="진화 연구소" intro={<>Apex가 자기 가중치를 바꾼 도전자를 스스로 만들어 극한 환경에서 겨룹니다. 도전자가 <b>새로운 시드에서 확실히 이겼을 때만</b> 챔피언이 바뀝니다. 아래 환경별 성적은 진화에 한 번도 쓰지 않은 시드로 잰 것입니다.</>}>
       {data ? (
         <>
+          {data.log.every((s) => !s.accepted) && (
+            <p className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700" data-testid="evolution-verdict">
+              지금까지 도전 <b>{data.log.length}번</b>, 경기 <b>{data.log.reduce((a, s) => a + s.games, 0).toLocaleString()}판</b>. 원래 Apex를 확실히 이긴 도전자는 <b>없었습니다</b>. 가중치 조정만으로는 더 강해지기 어려운 지점에 가깝다는 뜻입니다.
+            </p>
+          )}
           <div className="grid gap-3 md:grid-cols-3">
             {ROLES.map((r) => {
               const steps = data.log.filter((s) => s.role === r.id);
               return (
                 <section key={r.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-4" data-testid={`role-${r.id}`}>
                   <div className="h-1.5 w-16 rounded-full" style={{ background: `linear-gradient(90deg, ${r.colors[0]}, ${r.colors[1]})` }} />
-                  <h3 className="mt-3 text-base font-bold text-slate-900">Apex {r.name}</h3>
+                  <h3 className="mt-3 text-base font-bold text-slate-900">{r.name}</h3>
                   <p className="text-sm text-slate-500">{r.goal}</p>
                   <p className="my-3 text-xs text-slate-600"><b className="text-lg tabular-nums text-slate-900">{steps.filter((s) => s.accepted).length}</b>번 교체 / {steps.length}번 도전 · {steps.reduce((a, s) => a + s.games, 0).toLocaleString()}판</p>
                   <Lineage steps={steps} colors={r.colors} />

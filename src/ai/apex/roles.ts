@@ -1,8 +1,7 @@
 import { DEFAULT_APEX, type ApexParams } from './planner';
 
-/** Specialised Apex planners (docs/EXPERIMENTS.md). Same search, different goals. */
+/** Apex with a taste for kills: hand-made weights, not proven to kill more than plain Apex (docs/EXPERIMENTS.md). */
 export const APEX_ROLES: Record<string, ApexParams> = {
-  'apex-survivor': DEFAULT_APEX,
   'apex-hunter': { ...DEFAULT_APEX, bounty: 150, wHunt: 40, wKill: 4 },
 };
 export const APEX_ROLE_IDS = Object.keys(APEX_ROLES);

@@ -144,7 +144,7 @@ export const ko = {
   } as Record<string, string>,
   policies: {
     human: '사람', random: 'Random', greedy: 'Greedy', survival: 'Survival', aggressive: 'Aggressive', potential: 'Potential Field',
-    hybrid: 'Hybrid', apex: 'Apex (빔 탐색)', 'apex-survivor': 'Apex 생존형', 'apex-hunter': 'Apex 사냥꾼', mpc: 'MPC', 'mpc-lite': 'MPC (경량)',
+    hybrid: 'Hybrid', apex: 'Apex (빔 탐색)', 'apex-hunter': 'Apex 사냥꾼', mpc: 'MPC', 'mpc-lite': 'MPC (경량)',
   } as Record<string, string>,
   policyKind: { heuristic: '휴리스틱', mpc: '탐색', learned: '학습 모델', human: '사람' } as Record<string, string>,
   leaders: { title: '순위', alive: '생존', dead: '사망' },

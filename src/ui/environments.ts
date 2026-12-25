@@ -25,7 +25,7 @@ export const ENVIRONMENTS: Environment[] = [
   { id: 'pack', name: '사냥꾼 무리', desc: '점수보다 처치를 노리는 Apex 사냥꾼 다섯이 돌아다닙니다.', level: 4, colors: ['#fb7185', '#e11d48'], bots: { 'apex-hunter': 5, aggressive: 3 }, foodTarget: F },
   { id: 'duel', name: '1 대 1 결투', desc: '좁은 링에 사냥꾼과 단둘. 도망칠 곳이 없습니다.', level: 5, colors: ['#a78bfa', '#ec4899'], bots: { 'apex-hunter': 1 }, foodTarget: 160, rules: { worldSize: 1100 } },
   { id: 'cage', name: '새장', desc: '작은 경기장에 여덟 마리. 1초 뒤를 못 보면 끝입니다.', level: 5, colors: ['#f472b6', '#7c3aed'], bots: { 'apex-hunter': 2, aggressive: 3, hybrid: 3 }, foodTarget: 300, rules: { worldSize: 1500 } },
-  { id: 'elite', name: '최강자전', desc: '가장 강한 탐색 AI만 모인 결승전입니다.', level: 5, colors: ['#fde047', '#f43f5e'], bots: { apex: 2, 'apex-hunter': 1, 'apex-survivor': 1, mpc: 3 }, foodTarget: F },
+  { id: 'elite', name: '최강자전', desc: '가장 강한 탐색 AI만 모인 결승전입니다.', level: 5, colors: ['#fde047', '#f43f5e'], bots: { apex: 3, 'apex-hunter': 1, mpc: 3 }, foodTarget: F },
 ];
 
 export const environment = (id: string | undefined): Environment | undefined => ENVIRONMENTS.find((e) => e.id === id);
