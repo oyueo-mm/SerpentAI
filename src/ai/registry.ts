@@ -1,7 +1,7 @@
 import { HEURISTIC_IDS, createHeuristic } from './heuristics';
 import { ApexPolicy } from './apex';
 import { BASE_APEX } from './apex/planner';
-import { APEX_ROLES } from './apex/roles';
+import { HunterPolicy } from './apex/hunter';
 import { SurvivorPolicy } from './apex/survivor';
 import { DEFAULT_MPC, MpcPolicy } from './mpc';
 import { MlpPolicy, type MlpModel } from '../policy/mlp';
@@ -27,7 +27,7 @@ export function createPolicy(id: string, models: ModelStore): Policy {
   if (id === 'mpc-lite') return new MpcPolicy({ ...DEFAULT_MPC, depth: 1, horizon: 1.0 }, 'mpc-lite');
   if (id === 'apex') return new ApexPolicy();
   if (id === 'apex-survivor') return new SurvivorPolicy(id);
-  if (Object.hasOwn(APEX_ROLES, id)) return new ApexPolicy(APEX_ROLES[id], id);
+  if (id === 'apex-hunter') return new HunterPolicy(id);
   // Hand-set weights before tuning, kept as a fixed sparring partner.
   if (id === 'apex-base') return new ApexPolicy(BASE_APEX, 'apex-base');
   const m = models.get(id);

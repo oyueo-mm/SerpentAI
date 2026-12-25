@@ -21,7 +21,7 @@ export interface PreyParams {
   /** Share of the predicted path that counts as a danger to the hunter itself. */
   dread: number;
 }
-export const DEFAULT_PREY: PreyParams = { weight: 1, bounty: 300, pull: 60, pullLen: 160, pullLead: 0.7, floor: 0.25, gap: 0.12, dread: 0.6 };
+export const DEFAULT_PREY: PreyParams = { weight: 1, bounty: 100, pull: 25, pullLen: 160, pullLead: 0.7, floor: 0.25, gap: 0.12, dread: 0.6 };
 
 interface Trust { seek: number; hold: number; x: number; y: number; h: number; seekH: number; holdH: number; wall: boolean }
 interface Track { o: SceneHead; w: number; worth: number; n: number; X: Float64Array; Y: Float64Array; late: Float32Array; no: Int32Array; stamp: number }
