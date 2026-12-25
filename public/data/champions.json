@@ -1,22 +1,24 @@
 {
-  "note": "Held-out seeds 7100000-7100023, nine environments, 216 games per AI, 120 s each. survive = share of games survived to the end.",
-  "games": 216,
+  "note": "Nine environments, 120 s each, paired seeds. score and survive: held-out seeds 7100000-7100023. hunt: held-out seeds 7400000-7400159, paired difference +0.39 +/- 0.21 (95 %). survive = share of games survived to the end.",
   "seconds": 120,
   "stats": {
     "score": {
       "value": 2335,
       "rival": 1967,
-      "rivalName": "MPC"
+      "rivalName": "MPC",
+      "games": 216
     },
     "hunt": {
-      "value": 2.31,
-      "rival": 3.0,
-      "rivalName": "MPC"
+      "value": 3.1,
+      "rival": 2.71,
+      "rivalName": "MPC",
+      "games": 1440
     },
     "survive": {
       "value": 0.92,
       "rival": 0.77,
-      "rivalName": "MPC"
+      "rivalName": "MPC",
+      "games": 216
     }
   }
 }

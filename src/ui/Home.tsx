@@ -11,7 +11,7 @@ import type { Mode } from './settings';
 import { WormTitle } from './WormTitle';
 
 const BASE = import.meta.env.BASE_URL;
-interface ChampionData { seconds: number; games: number; stats: Record<ChampionId, { value: number; rival: number; rivalName: string }> }
+interface ChampionData { seconds: number; stats: Record<ChampionId, { value: number; rival: number; rivalName: string; games: number }> }
 /** Each champion brings its own arena and policy. */
 const CHAMPIONS: { id: ChampionId; env: string; policy: string }[] = [
   { id: 'score', env: 'mixed', policy: 'apex' },
@@ -81,7 +81,7 @@ function Champions({ launch }: { launch: (l: Omit<Launch, 'at'>) => void }) {
                 <div key={n} className="mt-2 grid grid-cols-[3.75rem_1fr] items-center gap-3 font-bold"><span>{n}</span>
                   <span className="flex items-center gap-3"><span className={`h-8 rounded-full border-3 border-ink ${own ? 'bg-ink' : 'bg-paper/50'}`} style={{ width: `${(70 * v) / Math.max(s.value, s.rival)}%` }} /><span className={own ? 'display text-3xl tabular-nums' : 'text-lg tabular-nums'}>{text.format(v)}</span></span></div>
               ))}
-              <p className="mt-3 text-[15px] font-medium leading-snug">{t.home.standingsText(data.games, data.seconds)}</p>
+              <p className="mt-3 text-[15px] font-medium leading-snug">{t.home.standingsText(s.games, data.seconds)}</p>
             </div>
           )}
           <div className="mt-7 flex flex-wrap gap-3">

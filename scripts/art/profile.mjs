@@ -8,7 +8,7 @@ const [out, font, only] = process.argv.slice(2);
 const FPS = 10, SECS = 3.4;
 const SHOTS = [
   { id: 'score', start: 56.2, half: 230, color: '#ffc93c', word: '키우고', line: '먹이를 찾아 길어져요', stat: '길이' },
-  { id: 'hunt', start: 53.4, half: 250, color: '#ff6242', word: '사냥하고', line: '앞길을 막아 잡아요', stat: '처치' },
+  { id: 'hunt', start: 75.6, half: 250, color: '#ff6242', word: '사냥하고', line: '앞길을 막아 잡아요', stat: '처치' },
   { id: 'survive', start: 72, half: 230, color: '#6fd0ff', word: '버틴다', line: '몸을 말고 살아남아요', stat: '생존' },
 ];
 const js = (await build({ bundle: true, write: false, format: 'iife', stdin: { resolveDir: process.cwd(), loader: 'ts', contents: `
