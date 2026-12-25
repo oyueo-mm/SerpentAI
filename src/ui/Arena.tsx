@@ -228,7 +228,7 @@ export function Arena({ mode, models, active, launch }: Props) {
             </div>
           )}
           {humanDead && (
-            <div className="absolute inset-0 z-10 flex items-center justify-center bg-bar/70" data-testid="death-overlay">
+            <div className="absolute inset-0 z-10 flex items-center justify-center bg-bar/60" data-testid="death-overlay">
               <div className="pop w-[min(24rem,92vw)] rounded-3xl bg-paper p-8 text-center text-[#14231b]">
                 <div className="text-base font-bold">{t.hud.dead}</div>
                 <div className="mt-1 display text-8xl tabular-nums" data-testid="final-length">{life.peak.toFixed(0)}</div>
@@ -255,7 +255,7 @@ export function Arena({ mode, models, active, launch }: Props) {
           </aside>
         )}
       </div>
-      <footer className="flex h-14 shrink-0 items-center gap-0.5 bg-white px-2 sm:px-4" data-testid="dock">
+      <footer className="flex h-15 shrink-0 items-center gap-0.5 border-t-3 border-ink bg-white px-2 sm:px-4" data-testid="dock">
         <IconButton label={running ? t.dock.pause : t.dock.play} onClick={toggleRun} testId="play-pause">{running ? Icon.pause : Icon.play}</IconButton>
         <span className="hidden sm:contents"><IconButton label={t.dock.step} onClick={step} testId="step">{Icon.step}</IconButton></span>
         <IconButton label={t.dock.reset} onClick={() => restart(1)} testId="reset">{Icon.reset}</IconButton>

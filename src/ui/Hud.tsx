@@ -47,7 +47,7 @@ export function TopList({ leaders, focusId, onSelect }: { leaders: LeaderRow[]; 
         <li key={r.id}>
           <button type="button" disabled={!onSelect} onClick={() => onSelect?.(r.id)}
             className={`relative flex w-full items-center gap-1.5 overflow-hidden rounded-full px-2.5 py-1 text-left ${onSelect ? 'pointer-events-auto' : ''} ${r.id === focusId ? 'font-bold text-sky-700' : 'text-slate-600'} ${r.alive ? '' : 'opacity-50'}`}>
-            <span className="absolute inset-y-0 left-0 rounded-full bg-field transition-[width] duration-300" style={{ width: `${r.alive ? (100 * r.length) / top : 0}%` }} />
+            <span className="absolute inset-y-0 left-0 rounded-full bg-[#2f6b3f] transition-[width] duration-300" style={{ width: `${r.alive ? (100 * r.length) / top : 0}%` }} />
             <span className="relative w-4 tabular-nums text-slate-400">{r.rank}</span>
             <span className="relative flex-1 truncate">{r.label}</span>
             <span className="relative tabular-nums">{r.alive ? r.length.toFixed(0) : '–'}</span>

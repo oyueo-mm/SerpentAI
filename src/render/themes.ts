@@ -27,21 +27,22 @@ export const SHIFT_THEME: Theme = {
   shadow: true,
 };
 
-/** The site look, by day and by night: one green field, plain bright worms. Skins 0–2 belong to the champions, 3 to the visitor. */
+/** The site look, by day and by night: a bright meadow and worms drawn with an ink outline. Skins 0–2 belong to the champions, 3 to the visitor. */
 export const FIELD_THEME: Theme = {
   ...DEFAULT_THEME,
-  background: '#17804f',
-  grid: '#1b8855',
-  wall: '#0b5236',
-  wallEdge: '#0b5236',
-  labelInk: 'rgba(255, 255, 255, 0.85)',
-  hudTrack: '#083f29',
+  background: '#8ed973',
+  grid: '#86d16b',
+  wall: '#4e9a48',
+  wallEdge: '#6bbb55',
+  labelInk: '#14231b',
+  hudTrack: '#14231b',
   hudFill: '#ffc93c',
   hudBoostOn: '#ffffff',
-  hudBoostOff: '#083f29',
+  hudBoostOff: '#6bbb55',
   flat: true,
-  snakes: ['#ffc93c', '#ff6242', '#6fd0ff', '#ffffff', '#ff9ac4', '#b89cff', '#ffa63d', '#c5ee58', '#ff7d92', '#8fe3d6', '#d9b48a', '#f3a6ff', '#9db8ff', '#ffe48a', '#ffb3a1', '#cfd8e6'],
-  pellets: ['#ffe8a3', '#ffffff', '#ffc7b8', '#c9f0ff'],
+  ink: '#14231b',
+  snakes: ['#ffc93c', '#ff6242', '#6fd0ff', '#ffffff', '#ff9ac4', '#a78bfa', '#ff9f45', '#2fc6b0', '#ff7d92', '#5b8cff', '#d9b48a', '#f3a6ff', '#9db8ff', '#ffe48a', '#e08a6a', '#cfd8e6'],
+  pellets: ['#ff6242', '#ffffff', '#ffc93c', '#ff9ac4'],
 };
 
 /** Diagnostic variant: the shifted colours with physical body thickness and no shadow. */

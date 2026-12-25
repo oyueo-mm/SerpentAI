@@ -7,7 +7,7 @@
 ![React](https://img.shields.io/badge/React_19-20232A?logo=react&logoColor=61DAFB)
 ![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?logo=pytorch&logoColor=white)
 ![OpenCV](https://img.shields.io/badge/OpenCV-5C3EE8?logo=opencv&logoColor=white)
-[![License: MIT](https://img.shields.io/badge/License-MIT-17804f)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-4e9a48)](LICENSE)
 
 ### [🎮 지금 플레이](https://oyueo-mm.github.io/SerpentAI/#play) &nbsp;·&nbsp; [👀 AI 관전](https://oyueo-mm.github.io/SerpentAI/#watch) &nbsp;·&nbsp; [🧬 연구소](https://oyueo-mm.github.io/SerpentAI/#evolution) &nbsp;·&nbsp; [🏆 토너먼트](https://oyueo-mm.github.io/SerpentAI/#tournament)
 
@@ -19,13 +19,13 @@
 
 **세 종목에서 각각 세계에서 가장 강한 지렁이 게임 AI를 만드는 것.** 잘하는 것이 서로 다르니 AI도 따로 키웁니다.
 
-<img src="docs/assets/champions.jpg" alt="세 대표 AI의 성적: 점수왕 2,335, 사냥꾼 2.3마리, 생존왕 92%. 점수와 생존은 1위, 처치는 MPC를 추격 중" width="100%">
+<img src="docs/assets/champions.jpg" alt="점수왕 소개 화면: 평균 최고 길이 2,335로 MPC의 1,967보다 깁니다" width="100%">
 
-| | 종목 | 대표 AI | 싸우는 방식 |
-|---|---|---|---|
-| 🍽️ | **가장 높은 점수** | 점수왕 `apex` | 먹이와 빠져나갈 길을 함께 계산하며 쉬지 않고 몸을 불립니다 |
-| 🗡️ | **가장 많은 처치** | 사냥꾼 `apex-hunter` | 달아날 길이 적은 상대를 골라 앞길을 막습니다 |
-| 🛡️ | **가장 긴 생존** | 생존왕 `apex-survivor` | 제 몸으로 둥근 고리를 만들어 그 안쪽을 지킵니다 |
+| | 종목 | 대표 AI | 싸우는 방식 | 지금 성적 (기존 최강 MPC) |
+|---|---|---|---|---|
+| 🍽️ | **가장 높은 점수** | 점수왕 `apex` | 먹이와 빠져나갈 길을 함께 계산하며 쉬지 않고 몸을 불립니다 | 길이 **2,335** (1,967) |
+| 🗡️ | **가장 많은 처치** | 사냥꾼 `apex-hunter` | 달아날 길이 적은 상대를 골라 앞길을 막습니다 | 처치 2.3마리 (**3.0**), 추격 중 |
+| 🛡️ | **가장 긴 생존** | 생존왕 `apex-survivor` | 제 몸으로 둥근 고리를 만들어 그 안쪽을 지킵니다 | 끝까지 생존 **92%** (77%) |
 
 <table>
 <tr>

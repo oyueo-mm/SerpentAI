@@ -2,38 +2,39 @@
 @import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 
 /*
- * Identity: the arena is the site. One green field, the darker green around it as the frame, plain bright worms,
- * one yellow key per screen. Flat colours only: no gradients, glows or blurred shadows; thickness is a solid darker edge.
- * The field and its frame look the same by day and night; only the pages and panels follow the theme.
+ * Identity: living worms on a bright meadow, drawn with an ink outline. Flat colours only: no gradients, glows or
+ * blurred shadows; thickness is a solid ink edge. One yellow key per screen. The meadow looks the same by day and
+ * night; only the pages and panels follow the theme.
  */
 @theme {
   --font-sans: 'Pretendard Variable', Pretendard, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
   --color-on-solid: #ffffff;
   /* White in both themes ("white" is the panel colour and turns dark at night). */
   --color-paper: #ffffff;
-  --color-field: #17804f;
-  --color-field-2: #1f8f5a;
-  --color-bar: #0b5236;
+  --color-field: #8ed973;
+  --color-field-2: #7ccb61;
+  --color-bar: #14231b;
   --color-key: #ffc93c;
+  --color-ink: #14231b;
   --color-toast: #14231b;
 
   --color-white: #ffffff;
-  --color-slate-50: #f1f4f2;
-  --color-slate-100: #e8edea;
-  --color-slate-200: #dbe2de;
-  --color-slate-300: #bcc7c1;
+  --color-slate-50: #fcf7ea;
+  --color-slate-100: #f4edda;
+  --color-slate-200: #e9e0c9;
+  --color-slate-300: #cbbf9f;
   --color-slate-400: #66736c;
   --color-slate-500: #55625b;
   --color-slate-600: #3f4d46;
   --color-slate-700: #2c3a33;
   --color-slate-800: #1f2d26;
   --color-slate-900: #14231b;
-  --color-sky-50: #dcefe5;
-  --color-sky-400: #3f9a72;
-  --color-sky-500: #17804f;
-  --color-sky-600: #0b5236;
-  --color-sky-700: #0b5236;
-  --color-sky-800: #083b27;
+  --color-sky-50: #dff3d6;
+  --color-sky-400: #4f9a5f;
+  --color-sky-500: #2c7a45;
+  --color-sky-600: #14231b;
+  --color-sky-700: #1f5f38;
+  --color-sky-800: #14231b;
   --color-teal-50: #d5f0dc;
   --color-teal-500: #2f9e62;
   --color-teal-600: #1f7d4b;
@@ -169,12 +170,23 @@ input:focus-visible {
 }
 
 .display { font-weight: 800; line-height: 1.14; letter-spacing: -.035em; }
-/* Everything lying on the field or its frame: white ink in both themes. */
-.on-bar { --color-slate-900: #fff; --color-slate-800: #fff; --color-slate-700: #fff; --color-slate-600: #e2efe8; --color-slate-500: #d3e6dc; --color-slate-400: #c3dbcf; --color-slate-100: #17804f; --color-slate-200: #17804f; --color-sky-500: #ffc93c; --color-sky-600: #fff; --color-sky-700: #ffc93c; --color-on-solid: #14231b; --focus: #ffc93c; }
-/* The one yellow key of a screen: it sits on a darker edge and goes down when pressed. */
-.key { background: #ffc93c; color: #17332a; box-shadow: 0 5px 0 #d39a10; transition: transform .1s, box-shadow .1s, background-color .15s; }
-.key:hover { background: #ffd35c; }
-.key:active { transform: translateY(4px); box-shadow: 0 1px 0 #d39a10; }
+/* Ink panels lying on the meadow: white text in both themes. */
+.on-bar { --color-slate-900: #fff; --color-slate-800: #fff; --color-slate-700: #fff; --color-slate-600: #e6ebe8; --color-slate-500: #cdd6d1; --color-slate-400: #b9c5be; --color-slate-100: #2e4338; --color-slate-200: #2e4338; --color-sky-500: #ffc93c; --color-sky-600: #fff; --color-sky-700: #ffc93c; --color-on-solid: #14231b; --focus: #ffc93c; }
+/* Straight on the meadow or on a champion's colour: ink text in both themes. */
+.on-field { color: #14231b; --color-slate-900: #14231b; --color-slate-800: #14231b; --color-slate-700: #14231b; --color-slate-600: #14231b; --color-slate-500: #14231b; --color-slate-100: #7ccb61; --color-slate-200: #7ccb61; --color-sky-500: #14231b; --color-sky-600: #14231b; --color-on-solid: #fff; --focus: #14231b; }
+/* A drawn object: ink outline standing on a solid ink edge. */
+.drawn { border: 3px solid #14231b; box-shadow: 0 6px 0 #14231b; }
+[data-theme='night'] .drawn-page { border-color: #4b5751; box-shadow: 0 6px 0 #4b5751; }
+/* The one yellow key of a screen: it goes down when pressed. */
+.key, .key-ink { border: 3px solid #14231b; box-shadow: 0 6px 0 #14231b; transition: transform .1s, box-shadow .1s, background-color .15s; }
+.key { background: #ffc93c; color: #14231b; }
+.key-ink { background: #fff; color: #14231b; }
+.key:hover { background: #ffd968; }
+.key-ink:hover { background: #fff3cd; }
+.key:active, .key-ink:active { transform: translateY(5px); box-shadow: 0 1px 0 #14231b; }
+/* The worm lettering: one line on wide screens, two on narrow ones. --u is the size of one drawing unit. */
+.worm-title { --u: min(.19vw, .225dvh); display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 16); cursor: pointer; }
+@media (min-width: 700px) { .worm-title { --u: min(.107vw, .3dvh); flex-direction: row; gap: calc(var(--u) * 24); } }
 .btn-solid { background: var(--color-sky-600); color: var(--color-on-solid); transition: transform .15s; }
 .btn-solid:hover { transform: translateY(-2px); }
 .btn-solid:active { transform: none; }
@@ -182,6 +194,6 @@ input:focus-visible {
 @keyframes pop { from { opacity: 0; transform: scale(.7); } }
 @media (prefers-reduced-motion: reduce) {
   .pop { animation: none; }
-  .key { transition: none; }
+  .key, .key-ink { transition: none; }
   .btn-solid:hover { transform: none; }
 }
