@@ -28,8 +28,10 @@ export interface PreyParams {
   cramped: number; roomy: number;
   /** Pull (u) towards the parts of the arena where prey was seen lately, and how long (s) a sighting is remembered. */
   haunt: number; memory: number;
+  /** Own length (u) from which that pull is full: a short body catches little, so it grows first. 0 = always full. */
+  hauntFrom: number;
 }
-export const DEFAULT_PREY: PreyParams = { weight: 1, bounty: 100, pull: 45, pullLen: 100, pullLead: 0.7, floor: 0.25, gap: 0.12, dread: 0.6, ease: 0, crowd: 40, cramped: 1500, roomy: 2100, haunt: 0, memory: 10 };
+export const DEFAULT_PREY: PreyParams = { weight: 1, bounty: 100, pull: 45, pullLen: 100, pullLead: 0.7, floor: 0.25, gap: 0.12, dread: 0.6, ease: 0, crowd: 40, cramped: 1500, roomy: 2100, haunt: 0, memory: 10, hauntFrom: 0 };
 
 /** Cell size (u) and reach (u) of the map of sightings, and how far (u) a snake sees for certain. */
 const HCELL = 160;
@@ -56,6 +58,7 @@ export class PreyModel {
   /** Width (u) of the arena. Set by the policy; 0 = unknown, no map. */
   arena = 0;
   /** Map of sightings: careless heads per cell, their usual number, and the smoothed map (1 = usual, away from walls). */
+  private grown = 1;
   private seenAt = new Float64Array(0); private usual = 0.03; private crowdAt = new Float64Array(0); private HN = 0;
   private N = 0; private ox = 0; private oy = 0; private stamp = 0;
 
@@ -64,6 +67,7 @@ export class PreyModel {
   /** Compares every opponent with what its habits predicted `dt` seconds ago, then predicts again. */
   build(s: Scene, N: number, ox: number, oy: number, dt: number): void {
     this.N = N; this.ox = ox; this.oy = oy;
+    this.grown = this.params.hauntFrom > 0 ? Math.min(1, s.length / this.params.hauntFrom) : 1;
     this.tracks.length = 0;
     const heads = [...s.heads].sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y));
     const seen = new Set<number>();
@@ -224,7 +228,7 @@ export class PreyModel {
       sum += v;
       if (v > best) best = v;
     }
-    return this.room * (P.pull * best + P.crowd * sum + (P.haunt > 0 ? P.haunt * this.crowded(x, y) : 0));
+    return this.room * (P.pull * best + P.crowd * sum + (P.haunt > 0 ? P.haunt * this.grown * this.crowded(x, y) : 0));
   }
 
   getState(): unknown {
