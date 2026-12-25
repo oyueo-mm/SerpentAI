@@ -1,29 +1,46 @@
 <div align="center">
 
-<a href="https://oyueo-mm.github.io/SerpentAI/"><img src="docs/assets/hero.svg" alt="SerpentAI — 지렁이 게임 AI 연구실" width="100%"></a>
+<a href="https://oyueo-mm.github.io/SerpentAI/"><img src="docs/assets/hero.svg" alt="SerpentAI: 세계에서 가장 강한 지렁이를 키웁니다" width="100%"></a>
 
 [![Deploy](https://github.com/oyueo-mm/SerpentAI/actions/workflows/deploy.yml/badge.svg)](https://github.com/oyueo-mm/SerpentAI/actions/workflows/deploy.yml)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 ![React](https://img.shields.io/badge/React_19-20232A?logo=react&logoColor=61DAFB)
 ![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?logo=pytorch&logoColor=white)
 ![OpenCV](https://img.shields.io/badge/OpenCV-5C3EE8?logo=opencv&logoColor=white)
-[![License: MIT](https://img.shields.io/badge/License-MIT-0d9488)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-e8452a)](LICENSE)
 
-### [🎮 지금 플레이](https://oyueo-mm.github.io/SerpentAI/#play) &nbsp;·&nbsp; [👀 AI 관전](https://oyueo-mm.github.io/SerpentAI/#watch) &nbsp;·&nbsp; [🧬 진화 연구소](https://oyueo-mm.github.io/SerpentAI/#evolution) &nbsp;·&nbsp; [🏆 토너먼트](https://oyueo-mm.github.io/SerpentAI/#tournament)
+### [🎮 지금 플레이](https://oyueo-mm.github.io/SerpentAI/#play) &nbsp;·&nbsp; [👀 AI 관전](https://oyueo-mm.github.io/SerpentAI/#watch) &nbsp;·&nbsp; [🧬 연구소](https://oyueo-mm.github.io/SerpentAI/#evolution) &nbsp;·&nbsp; [🏆 토너먼트](https://oyueo-mm.github.io/SerpentAI/#tournament)
 
 설치 없이 브라우저에서 바로 AI와 겨뤄 보세요.
 
-<img src="docs/assets/apex.gif" alt="Apex(청록색)가 다른 AI들 사이에서 플레이하는 실제 화면" width="100%">
-
-<sub>청록색이 Apex입니다. "대혼전" 경기장의 실제 경기이고, 모든 지렁이를 AI가 조종합니다. 잘 풀린 장면을 골랐습니다.</sub>
+<a href="https://oyueo-mm.github.io/SerpentAI/"><img src="docs/assets/home.jpg" alt="첫 화면: 왼쪽에 목표, 오른쪽에 실시간 AI 경기" width="100%"></a>
 
 </div>
+
+## 🎯 우리의 목표
+
+**세 종목에서 각각 세계에서 가장 강한 지렁이 게임 AI를 만드는 것.** 잘하는 것이 서로 다르니 AI도 따로 키웁니다.
+
+| | 종목 | 대표 AI | 싸우는 방식 |
+|---|---|---|---|
+| 🍽️ | **가장 높은 점수** | 점수왕 `apex` | 먹이와 빠져나갈 길을 함께 계산하며 쉬지 않고 몸을 불립니다 |
+| 🗡️ | **가장 많은 처치** | 사냥꾼 `apex-hunter` | 달아날 길이 얼마 안 남은 상대를 찾아 앞길을 막습니다 |
+| 🛡️ | **가장 긴 생존** | 생존왕 `apex-survivor` | 제 몸으로 둥근 고리를 만들어 그 안쪽을 지킵니다 |
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/assets/apex.gif" alt="점수왕 Apex가 대혼전 경기장에서 1위로 자라는 장면" width="100%"><br><sub><b>점수왕</b> · 주황색이 Apex입니다. 53초 만에 길이 2,144.</sub></td>
+<td width="50%" valign="top"><img src="docs/assets/survivor.gif" alt="생존왕이 새장 경기장에서 고리를 만들어 버티는 장면" width="100%"><br><sub><b>생존왕</b> · 가장 위험한 "새장"에서 고리를 만들어 버팁니다.</sub></td>
+</tr>
+</table>
+
+<sub>모두 사이트에서 벌어진 실제 경기이고, 잘 풀린 장면을 골랐습니다.</sub>
 
 ## ✨ 한눈에 보기
 
 | | |
 |---|---|
-| 🧠 **14가지 AI** | 휴리스틱 6종, 탐색 3종(MPC·Apex·사냥꾼 성향 Apex), 모방학습 2종, 강화학습(PPO) 3종이 같은 규칙으로 겨룹니다 |
+| 🧠 **15가지 AI** | 휴리스틱 6종, 탐색 4종(MPC·점수왕·사냥꾼·생존왕), 모방학습 2종, 강화학습(PPO) 3종이 같은 규칙으로 겨룹니다 |
 | 🏟️ **아홉 개의 경기장** | 먹이가 넘치는 들판부터 사냥꾼과 단둘이 갇히는 링까지, 난이도 다섯 단계 |
 | 🧬 **스스로 하는 진화** | 생존·점수·처치 세 부문에서 스스로 도전자를 만들어 겨룹니다. 새 시드에서 확실히 이겨야 챔피언이 바뀝니다 |
 | 🏆 **새 1위 Apex** | 새 시드 100판에서 기존 1위 MPC보다 점수 21% 높음, 사망률 9% → 5% |
@@ -37,7 +54,7 @@
 
 <table>
 <tr>
-<td width="69%" valign="top"><img src="docs/assets/watch.jpg" alt="Apex가 검토 중인 경로와 비용표를 보여 주는 관전 화면" width="100%"><br><sub><b>AI의 머릿속</b> · 지금 검토 중인 경로와 점수를 그대로 보여 줍니다. 파란 선이 고른 경로입니다.</sub></td>
+<td width="69%" valign="top"><img src="docs/assets/watch.jpg" alt="Apex가 검토 중인 경로와 비용표를 보여 주는 관전 화면" width="100%"><br><sub><b>AI의 머릿속</b> · 지금 검토 중인 경로와 점수를 그대로 보여 줍니다. 노란 선이 고른 경로입니다.</sub></td>
 <td width="31%" valign="top"><img src="docs/assets/mobile.jpg" alt="모바일 플레이 화면" width="100%"><br><sub><b>모바일</b> · 조이스틱과 부스트 버튼</sub></td>
 </tr>
 </table>

@@ -420,7 +420,7 @@ function drawDebug(ctx: CanvasRenderingContext2D, frame: Frame, o: RenderOptions
       // Every candidate the MPC evaluated: grey = rejected, red = predicted collision, blue = chosen.
       dec.mpc.candidates.forEach((c, i) => {
         if (i === dec.mpc!.best) return;
-        ctx.strokeStyle = c.hit ? 'rgba(220, 38, 38, 0.55)' : o.theme.fancy ? 'rgba(148, 197, 255, 0.55)' : 'rgba(100, 116, 139, 0.35)';
+        ctx.strokeStyle = c.hit ? 'rgba(220, 38, 38, 0.55)' : o.theme.fancy ? 'rgba(141, 220, 174, 0.7)' : 'rgba(100, 116, 139, 0.35)';
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(toX(c.path[0][0]), toY(c.path[0][1]));
@@ -432,15 +432,16 @@ function drawDebug(ctx: CanvasRenderingContext2D, frame: Frame, o: RenderOptions
         }
       });
       const best = dec.mpc.candidates[dec.mpc.best];
-      ctx.strokeStyle = '#2563eb';
-      ctx.lineWidth = 3;
+      const pick = o.theme.fancy ? '#ffc83d' : '#2563eb';
+      ctx.strokeStyle = pick;
+      ctx.lineWidth = o.theme.fancy ? 4 : 3;
       ctx.beginPath();
       ctx.moveTo(toX(best.path[0][0]), toY(best.path[0][1]));
       for (const [x, y] of best.path) ctx.lineTo(toX(x), toY(y));
       ctx.stroke();
       const boost = decodeAction(best.action).boost;
       if (boost) {
-        ctx.fillStyle = '#2563eb';
+        ctx.fillStyle = pick;
         ctx.font = '600 11px Inter, system-ui, sans-serif';
         ctx.fillText('BOOST', toX(best.path[best.path.length - 1][0]) + 6, toY(best.path[best.path.length - 1][1]));
       }

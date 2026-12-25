@@ -17,6 +17,8 @@ export interface CoilConfig {
   brush: number;
   /** Leave a closed ring when a foreign body on its line leaves less room than this (u). */
   touch: number;
+  /** Coil only in danger, and go back to eating after this many quiet seconds. Absent: stay coiled for good. */
+  calm?: number;
 }
 export const DEFAULT_COIL: CoilConfig = { wraps: 1.12, grow: 2.4, room: 14, risk: 0.3, brush: 20, touch: 1.5 };
 
@@ -31,6 +33,8 @@ export class SurvivorPolicy implements Policy {
   /** Direction of the ring (0 = not coiling) and how far (rad) the head has turned in it. */
   private dir = 0;
   private turned = 0;
+  /** Quiet seconds since the ring closed (only with `calm`). */
+  private quiet = 0;
 
   constructor(readonly id = 'apex-survivor', params: ApexParams = DEFAULT_APEX, budget?: ApexBudget, readonly coil: CoilConfig = DEFAULT_COIL) {
     this.apex = new ApexPolicy(params, id, budget);
@@ -40,6 +44,7 @@ export class SurvivorPolicy implements Policy {
     const { self } = ctx;
     const { cruise, turnRate } = this.apex.look(ctx), R = cruise / turnRate, long = self.length >= (this.dir ? this.coil.wraps : this.coil.grow) * 2 * Math.PI * R;
     if (!long) this.dir = 0;
+    if (this.coil.calm !== undefined) return this.refuge(ctx, long, turnRate, R, this.coil.calm);
     // Closed ring: nobody can get in. Circle a little wider than necessary, so that there is always room to pull inwards
     // when a body brushes the ring (a snake that grows gets thicker without its head being anywhere near).
     if (this.dir && this.turned > 2 * Math.PI * 1.05) {
@@ -66,6 +71,19 @@ export class SurvivorPolicy implements Policy {
     return this.turn(ctx, turnRate, R, 1);
   }
 
+  /** The scorer's use of the ring: a shelter for the moments when every plan is dangerous. */
+  private refuge(ctx: DecisionContext, long: boolean, turnRate: number, R: number, calm: number): Decision {
+    const d = this.apex.decide(ctx), danger = d.debug?.reason === 'evade';
+    if (!long || (!this.dir && !danger)) return d;
+    const closed = this.dir !== 0 && this.turned > 2 * Math.PI * 1.05;
+    this.quiet = closed && !danger ? this.quiet + ctx.holdTicks / ctx.world.rules.tickRate : 0;
+    if (closed && this.quiet >= calm) { this.dir = 0; this.turned = 0; return d; }
+    const best = (this.dir ? [this.dir] : [1, -1]).map((q) => ({ q, ...this.apex.planner.circle(q) })).filter((c) => (this.dir ? c.room > this.coil.touch : c.room > this.coil.room && c.risk < this.coil.risk)).sort((a, b) => b.room - a.room)[0];
+    if (!best) { this.dir = 0; this.turned = 0; return d; }
+    if (best.q !== this.dir) { this.dir = best.q; this.turned = 0; }
+    return this.turn(ctx, turnRate, R, 1);
+  }
+
   private turn(ctx: DecisionContext, turnRate: number, R: number, q: number): Decision {
     this.turned = Math.min(100, this.turned + (q * turnRate * ctx.holdTicks) / ctx.world.rules.tickRate);
     const { x, y, heading } = ctx.self;
@@ -73,6 +91,6 @@ export class SurvivorPolicy implements Policy {
     return { action: encodeAction(this.dir * q, false), debug: { policy: this.id, reason: 'coil', target: [x - Math.sin(heading) * R * this.dir, y + Math.cos(heading) * R * this.dir] } };
   }
 
-  getState() { return { dir: this.dir, turned: this.turned }; }
+  getState() { return { dir: this.dir, turned: this.turned, quiet: this.quiet }; }
   setState(s: unknown) { Object.assign(this, s as object); }
 }

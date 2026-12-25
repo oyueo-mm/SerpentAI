@@ -15,46 +15,41 @@ NAMES = {"apex": "Apex", "mpc": "MPC", "ppo-dagger-v1": "PPO-DAgger", "ppo-bc-v1
 
 
 def hero() -> str:
+    """The home page poster: sun field, live-looking arena, and a worm for a border. Headline outlines: hero_glyphs.json."""
     rnd = random.Random(7)
-    colors = ["#34d399", "#22d3ee", "#60a5fa", "#a78bfa", "#f472b6", "#fbbf24", "#fb7185"]
-    food = "".join(
-        f'<circle cx="{rnd.uniform(10, 1270):.0f}" cy="{rnd.uniform(10, 410):.0f}" r="{rnd.uniform(1.6, 4):.1f}" fill="{rnd.choice(colors)}" opacity=".7">'
-        f'<animate attributeName="opacity" values=".2;.9;.2" dur="{rnd.uniform(2, 5):.1f}s" begin="-{rnd.uniform(0, 5):.1f}s" repeatCount="indefinite"/></circle>'
-        for _ in range(120))
-    grid = "".join(f'<path d="M{x} 0V420"/>' for x in range(0, 1281, 64)) + "".join(f'<path d="M0 {y}H1280"/>' for y in range(34, 420, 64))
+    text = json.loads((ROOT / "scripts/hero_glyphs.json").read_text())
+    candy = ["#ffc83d", "#ff7a5c", "#8ddcae", "#6cc7f5", "#ff9ec7", "#fff4d6", "#c3a6ff"]
+    food = "".join(f'<circle cx="{rnd.uniform(800, 1270):.0f}" cy="{rnd.uniform(10, 410):.0f}" r="{rnd.uniform(3, 5.5):.1f}" fill="{rnd.choice(candy)}"/>' for _ in range(46))
+    grid = "".join(f'<path d="M{x} 0V420"/>' for x in range(704, 1281, 72)) + "".join(f'<path d="M700 {y}H1280"/>' for y in range(30, 420, 72))
 
-    def snake(path: str, c1: str, c2: str, width: int, body: float, dur: float, i: int) -> str:
+    def eyes(r: float) -> str:
+        return "".join(f'<circle cx="{r * .3:.1f}" cy="{k * r * .48:.1f}" r="{r * .36:.1f}" fill="#fff"/><circle cx="{r * .44:.1f}" cy="{k * r * .48:.1f}" r="{r * .18:.1f}" fill="#17332a"/>' for k in (-1, 1))
+
+    def snake(path: str, color: str, width: int, body: float, dur: float) -> str:
         # Closed track of normalised length 100: a dash of `body` glides along it, the head follows its front end.
-        return (
-            f'<linearGradient id="s{i}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="{c1}"/><stop offset="1" stop-color="{c2}"/></linearGradient>'
-            f'<path id="p{i}" d="{path}" pathLength="100" fill="none" stroke="url(#s{i})" stroke-width="{width}" stroke-linecap="round" stroke-dasharray="{body} {100 - body}">'
-            f'<animate attributeName="stroke-dashoffset" from="{body}" to="{body - 100}" dur="{dur}s" repeatCount="indefinite"/></path>'
-            f'<path d="{path}" pathLength="100" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="{width * .26:.1f}" stroke-linecap="round" stroke-dasharray="{body} {100 - body}">'
-            f'<animate attributeName="stroke-dashoffset" from="{body}" to="{body - 100}" dur="{dur}s" repeatCount="indefinite"/></path>'
-            f'<g><circle cx="{width * .08:.1f}" cy="{-width * .24:.1f}" r="{width * .17:.1f}" fill="#fff"/><circle cx="{width * .08:.1f}" cy="{width * .24:.1f}" r="{width * .17:.1f}" fill="#fff"/>'
-            f'<circle cx="{width * .15:.1f}" cy="{-width * .24:.1f}" r="{width * .08:.1f}" fill="#0b1220"/><circle cx="{width * .15:.1f}" cy="{width * .24:.1f}" r="{width * .08:.1f}" fill="#0b1220"/>'
-            f'<animateMotion dur="{dur}s" repeatCount="indefinite" rotate="auto" path="{path}"/></g>')
+        return (f'<path d="{path}" pathLength="100" fill="none" stroke="{color}" stroke-width="{width}" stroke-linecap="round" stroke-dasharray="{body} {100 - body}">'
+                f'<animate attributeName="stroke-dashoffset" from="{body}" to="{body - 100}" dur="{dur}s" repeatCount="indefinite"/></path>'
+                f'<g>{eyes(width / 2)}<animateMotion dur="{dur}s" repeatCount="indefinite" rotate="auto" path="{path}"/></g>')
 
-    s1 = snake("M790 210C790 90 940 60 1010 140S1120 330 1200 260S1220 60 1110 80S960 250 900 330S790 330 790 210Z", "#34d399", "#22d3ee", 30, 46, 16, 1)
-    s2 = snake("M700 60C860 10 1120 10 1220 60S1260 380 1130 385S760 400 700 340S600 100 700 60Z", "#a78bfa", "#f472b6", 22, 22, 21, 2)
-    s3 = snake("M640 330C700 250 860 180 960 220S1130 200 1240 120S1290 330 1160 300S860 400 760 390S590 400 640 330Z", "#fbbf24", "#fb7185", 16, 16, 18, 3)
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 420" role="img" aria-label="SerpentAI — 지렁이 게임 AI 연구실">
-<defs><clipPath id="c"><rect width="1280" height="420" rx="24"/></clipPath>
-<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0b1220"/><stop offset="1" stop-color="#0f1b33"/></linearGradient>
-<linearGradient id="t" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#34d399"/><stop offset=".55" stop-color="#22d3ee"/><stop offset="1" stop-color="#60a5fa"/></linearGradient>
-<linearGradient id="shade" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#0b1220" stop-opacity=".95"/><stop offset=".5" stop-color="#0b1220" stop-opacity=".75"/><stop offset=".68" stop-color="#0b1220" stop-opacity="0"/></linearGradient>
-<filter id="glow" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="9" result="b"/><feComponentTransfer in="b" result="g"><feFuncA type="linear" slope=".55"/></feComponentTransfer><feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-<g clip-path="url(#c)"><rect width="1280" height="420" fill="url(#bg)"/><g stroke="#1b2947" stroke-width="1">{grid}</g>{food}<g filter="url(#glow)">{s3}{s2}{s1}</g><rect width="1280" height="420" fill="url(#shade)"/>
-<g font-family="{FONT}"><text x="72" y="190" font-size="92" font-weight="800" fill="url(#t)" letter-spacing="-3">SerpentAI</text>
-<text x="76" y="246" font-size="28" font-weight="600" fill="#e2e8f0">지렁이 게임 AI 연구실</text>
-<text x="76" y="290" font-size="19" fill="#94a3b8">스스로 진화하는 AI와, 아홉 개의 경기장에서 겨뤄 보세요</text></g></g></svg>'''
+    border = "M700 520C700 440 790 410 790 330S690 220 690 150 742 100 742 74"
+    worms = (snake("M905 210C905 90 1000 60 1060 140S1140 330 1200 260S1220 60 1130 80S1040 250 990 330S905 330 905 210Z", "#6cc7f5", 26, 36, 15)
+             + snake("M880 60C980 20 1160 30 1220 60S1250 370 1140 380S900 390 870 340S830 90 880 60Z", "#8ddcae", 20, 16, 21))
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 420" role="img" aria-label="SerpentAI: 세계에서 가장 강한 지렁이를 키웁니다">
+<defs><clipPath id="c"><rect width="1280" height="420" rx="28"/></clipPath></defs>
+<g clip-path="url(#c)"><rect width="1280" height="420" fill="#17332a"/><g stroke="#1f4236" stroke-width="1.5">{grid}</g>{food}{worms}
+<path d="{border}V-10H-10V520Z" fill="#ffc83d"/>
+<g fill="none" stroke-linecap="round"><path d="{border}" stroke="#b52e15" stroke-width="72"/><path d="{border}" stroke="#e8452a" stroke-width="63"/>
+<path d="{border}" stroke="#ff7a5c" stroke-width="63" stroke-linecap="butt" stroke-dasharray="21 37"><animate attributeName="stroke-dashoffset" from="0" to="-58" dur="1.6s" repeatCount="indefinite"/></path></g>
+<circle cx="742" cy="72" r="40" fill="#e8452a" stroke="#b52e15" stroke-width="5"/><g transform="translate(742 72) rotate(-90)">{eyes(38)}</g>
+<g fill="#17332a"><path d="{text["logo"]}"/><path d="{text["l1"]}"/><path d="{text["l2"]}"/>
+<g font-family="{FONT}" font-size="25" font-weight="600"><text x="66" y="300">가장 길게, 가장 많이, 가장 오래.</text><text x="66" y="336">세 종목 최강을 노리는 지렁이 게임 AI</text></g></g></g></svg>'''
 
 
 def results(dark: bool) -> str:
     d = json.loads((ROOT / "public/data/rl/final-eval.json").read_text())
     rows = sorted(({"id": p["id"], **p["results"]["D-mixed"]} for p in d["policies"]), key=lambda r: -r["return"]["mean"])[:9]
-    ink, sub, grid, base, bg = ("#e2e8f0", "#94a3b8", "#1f2a44", "#475569", "#0d1424") if dark else ("#0f172a", "#64748b", "#e8edf3", "#b6c2d0", "#ffffff")
-    accent = "#2dd4bf" if dark else "#0d9488"
+    ink, sub, grid, base, bg = ("#fff4d6", "#a9c1ae", "#2b5142", "#456c5b", "#17332a") if dark else ("#17332a", "#5c6350", "#efe4c4", "#cbbd93", "#fffdf6")
+    accent = "#ffc83d" if dark else "#cf3a1f"
     x0, x1, top, rh = 190, 800, 92, 38
     hi = max(r["return"]["hi"] for r in rows)
     top_v = 5 * (int(hi / 5) + 1)
@@ -81,8 +76,8 @@ def results(dark: bool) -> str:
 
 def latency(dark: bool) -> str:
     d = json.loads((ROOT / "docs/assets/latency.json").read_text())
-    ink, sub, grid, bg = ("#e2e8f0", "#94a3b8", "#1f2a44", "#0d1424") if dark else ("#0f172a", "#64748b", "#e8edf3", "#ffffff")
-    colors = {"apex": "#2dd4bf" if dark else "#0d9488", "mpc": "#94a3b8" if dark else "#64748b", "apex-before": "#f59e0b" if dark else "#b45309"}
+    ink, sub, grid, bg = ("#fff4d6", "#a9c1ae", "#2b5142", "#17332a") if dark else ("#17332a", "#5c6350", "#efe4c4", "#fffdf6")
+    colors = {"apex": "#c99000" if dark else "#c98500", "mpc": "#4a93ea" if dark else "#2a78d6", "apex-before": "#e0509a" if dark else "#d63d86"}
     label = {"apex": "Apex (지연 보정)", "mpc": "MPC", "apex-before": "Apex (보정 전)"}
     x0, x1, y0, y1, xm, ym = 70, 780, 330, 90, 8, 25
     sx, sy = (lambda t: x0 + (x1 - x0) * t / xm), (lambda v: y0 - (y0 - y1) * v / ym)
