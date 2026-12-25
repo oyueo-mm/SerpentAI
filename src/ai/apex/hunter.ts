@@ -3,7 +3,7 @@ import { ApexPolicy } from './index';
 import { DEFAULT_APEX, type ApexBudget, type ApexParams } from './planner';
 import { DEFAULT_PREY, PreyModel, type PreyParams } from './prey';
 
-export const HUNTER_APEX: ApexParams = { ...DEFAULT_APEX, wKill: 3, bounty: 100 };
+export const HUNTER_APEX: ApexParams = { ...DEFAULT_APEX, wKill: 3, bounty: 100, wRisk: 0.6 };
 
 /** The Apex planner with a model of its prey: it learns the habits of every opponent it sees and lays its body across their way. */
 export class HunterPolicy extends ApexPolicy {
