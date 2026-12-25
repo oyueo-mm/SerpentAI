@@ -31,7 +31,7 @@ export interface PreyParams {
   /** Own length (u) from which that pull is full: a short body catches little, so it grows first. 0 = always full. */
   hauntFrom: number;
 }
-export const DEFAULT_PREY: PreyParams = { weight: 1, bounty: 100, pull: 45, pullLen: 100, pullLead: 0.7, floor: 0.25, gap: 0.12, dread: 0.6, ease: 0, crowd: 40, cramped: 1500, roomy: 2100, haunt: 0, memory: 10, hauntFrom: 0 };
+export const DEFAULT_PREY: PreyParams = { weight: 1, bounty: 100, pull: 45, pullLen: 100, pullLead: 0.7, floor: 0.25, gap: 0.12, dread: 0.6, ease: 0, crowd: 40, cramped: 1500, roomy: 2100, haunt: 60, memory: 10, hauntFrom: 600 };
 
 /** Cell size (u) and reach (u) of the map of sightings, and how far (u) a snake sees for certain. */
 const HCELL = 160;
