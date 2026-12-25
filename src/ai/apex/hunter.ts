@@ -16,6 +16,7 @@ export class HunterPolicy extends ApexPolicy {
     this.planner.decisionDt = ctx.holdTicks / ctx.world.rules.tickRate;
     const prey = this.planner.prey!, { cramped, roomy } = prey.params;
     prey.room = Math.max(0, Math.min(1, (ctx.world.rules.worldSize - cramped) / (roomy - cramped)));
+    prey.arena = ctx.world.rules.worldSize;
     return super.decide(ctx);
   }
 

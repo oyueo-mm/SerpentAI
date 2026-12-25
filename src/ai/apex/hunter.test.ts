@@ -16,7 +16,7 @@ function trust(turn: (t: number) => number): number {
     m.build(s, 80, s.x - 480, s.y - 480, 0.1);
     for (let k = 0; k < 3; k++) w.step([{ turn: 0, boost: false }, { turn: turn(t), boost: false }]);
   }
-  return ((m.getState() as [number, { hold: number }][])[0])[1].hold;
+  return (m.getState() as { known: [number, { hold: number }][] }).known[0][1].hold;
 }
 
 describe('Hunter', () => {

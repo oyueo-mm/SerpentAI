@@ -26,8 +26,15 @@ export interface PreyParams {
   crowd: number;
   /** Arena widths (u) between which the pulls grow from nothing to full: in a cramped arena prey comes by itself and chasing it only costs lives. */
   cramped: number; roomy: number;
+  /** Pull (u) towards the parts of the arena where prey was seen lately, and how long (s) a sighting is remembered. */
+  haunt: number; memory: number;
 }
-export const DEFAULT_PREY: PreyParams = { weight: 1, bounty: 100, pull: 45, pullLen: 100, pullLead: 0.7, floor: 0.25, gap: 0.12, dread: 0.6, ease: 0, crowd: 40, cramped: 1500, roomy: 2100 };
+export const DEFAULT_PREY: PreyParams = { weight: 1, bounty: 100, pull: 45, pullLen: 100, pullLead: 0.7, floor: 0.25, gap: 0.12, dread: 0.6, ease: 0, crowd: 40, cramped: 1500, roomy: 2100, haunt: 0, memory: 10 };
+
+/** Cell size (u) and reach (u) of the map of sightings, and how far (u) a snake sees for certain. */
+const HCELL = 160;
+const HLEN = 260;
+const SIGHT = 440;
 
 interface Trust { seek: number; hold: number; x: number; y: number; h: number; seekH: number; holdH: number; wall: boolean }
 interface Track { o: SceneHead; w: number; worth: number; n: number; X: Float64Array; Y: Float64Array; late: Float32Array; no: Int32Array; stamp: number }
@@ -46,6 +53,10 @@ export class PreyModel {
   private known = new Map<number, Trust>();
   /** 0 … 1: how much of the pulls applies in this arena. Set by the policy. */
   room = 1;
+  /** Width (u) of the arena. Set by the policy; 0 = unknown, no map. */
+  arena = 0;
+  /** Map of sightings: careless heads per cell, their usual number, and the smoothed map (1 = usual, away from walls). */
+  private seenAt = new Float64Array(0); private usual = 0.03; private crowdAt = new Float64Array(0); private HN = 0;
   private N = 0; private ox = 0; private oy = 0; private stamp = 0;
 
   constructor(readonly params: PreyParams = DEFAULT_PREY) {}
@@ -88,6 +99,43 @@ export class PreyModel {
       }
     }
     for (const id of this.known.keys()) if (!seen.has(id)) this.known.delete(id);
+    if (this.params.haunt > 0 && this.arena > 0) this.remember(s, dt);
+  }
+
+  /** Updates the map of sightings: cells in sight show what is there, all others slowly return to the usual number. */
+  private remember(s: Scene, dt: number): void {
+    const n = Math.ceil(this.arena / HCELL), M = n * n;
+    if (n !== this.HN) { this.HN = n; this.seenAt = new Float64Array(M).fill(this.usual); this.crowdAt = new Float64Array(M); }
+    const { seenAt, crowdAt } = this, now = new Float64Array(M), fade = Math.min(1, dt / this.params.memory), look = Math.min(1, dt / 1);
+    let total = 0, cells = 0;
+    for (const o of s.heads) {
+      const k = this.known.get(o.id), cx = Math.floor(o.x / HCELL), cy = Math.floor(o.y / HCELL);
+      if (cx >= 0 && cy >= 0 && cx < n && cy < n && k) now[cy * n + cx] += Math.min(1, 0.3 + Math.max(k.seek, k.hold));
+    }
+    for (let c = 0; c < M; c++) {
+      if (Math.hypot(((c % n) + 0.5) * HCELL - s.x, (Math.floor(c / n) + 0.5) * HCELL - s.y) < SIGHT) { seenAt[c] += look * (now[c] - seenAt[c]); total += now[c]; cells++; }
+      else seenAt[c] += fade * (this.usual - seenAt[c]);
+    }
+    if (cells) this.usual += Math.min(1, dt / 30) * (total / cells - this.usual);
+    const a = Math.exp(-HCELL / HLEN), norm = 1 / (Math.max(0.005, this.usual) * ((1 + a) / (1 - a)) ** 2);
+    crowdAt.set(seenAt);
+    for (let pass = 0; pass < 2; pass++) for (let l = 0; l < n; l++) {
+      const st = pass ? n : 1, at = l * (pass ? 1 : n), back = new Float64Array(n);
+      let acc = 0;
+      for (let i = 0; i < n; i++) { back[i] = acc * a; acc = acc * a + crowdAt[at + i * st]; }
+      acc = 0;
+      for (let i = n - 1; i >= 0; i--) { const v = crowdAt[at + i * st]; crowdAt[at + i * st] = v + back[i] + acc * a; acc = acc * a + v; }
+    }
+    for (let c = 0; c < M; c++) crowdAt[c] *= norm;
+  }
+
+  /** How crowded the surroundings of (x, y) usually are (1 = like everywhere). */
+  private crowded(x: number, y: number): number {
+    const n = this.HN;
+    if (n < 2) return 0;
+    const gx = Math.max(0, Math.min(n - 1.001, x / HCELL - 0.5)), gy = Math.max(0, Math.min(n - 1.001, y / HCELL - 0.5));
+    const i = Math.floor(gx), j = Math.floor(gy), u = gx - i, v = gy - j, c = j * n + i, m = this.crowdAt;
+    return (m[c] * (1 - u) + m[c + 1] * u) * (1 - v) + (m[c + n] * (1 - u) + m[c + n + 1] * u) * v;
   }
 
   /** Share of the general suspicion that stays for an opponent. */
@@ -176,9 +224,15 @@ export class PreyModel {
       sum += v;
       if (v > best) best = v;
     }
-    return this.room * (P.pull * best + P.crowd * sum);
+    return this.room * (P.pull * best + P.crowd * sum + (P.haunt > 0 ? P.haunt * this.crowded(x, y) : 0));
   }
 
-  getState(): unknown { return [...this.known].map(([id, k]) => [id, { ...k }]); }
-  setState(s: unknown): void { this.known = new Map((s as [number, Trust][]).map(([id, k]) => [id, { ...k }])); }
+  getState(): unknown {
+    return { known: [...this.known].map(([id, k]) => [id, { ...k }]), usual: this.usual, HN: this.HN, seenAt: [...this.seenAt] };
+  }
+  setState(s: unknown): void {
+    const v = s as { known: [number, Trust][]; usual: number; HN: number; seenAt: number[] };
+    this.known = new Map(v.known.map(([id, k]) => [id, { ...k }]));
+    this.usual = v.usual; this.HN = v.HN; this.seenAt = Float64Array.from(v.seenAt); this.crowdAt = new Float64Array(this.seenAt.length);
+  }
 }
