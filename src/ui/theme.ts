@@ -3,10 +3,12 @@ import { useSyncExternalStore } from 'react';
 export type UiTheme = 'night' | 'day';
 const KEY = 'serpent.theme';
 const listeners = new Set<() => void>();
-let current: UiTheme = 'night';
-try { if (localStorage.getItem(KEY) === 'day') current = 'day'; } catch { /* storage blocked */ }
+let saved: string | null = null;
+try { saved = localStorage.getItem(KEY); } catch { /* storage blocked */ }
+/** The visitor's own choice, else the device setting. */
+let current: UiTheme = saved === 'day' || saved === 'night' ? saved : window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'night' : 'day';
 
-const apply = () => { document.documentElement.dataset.theme = current; document.querySelector('meta[name=theme-color]')?.setAttribute('content', current === 'night' ? '#17332a' : '#fffdf6'); };
+const apply = () => { document.documentElement.dataset.theme = current; };
 apply();
 
 export function setTheme(t: UiTheme): void {

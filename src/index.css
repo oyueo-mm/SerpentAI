@@ -2,84 +2,78 @@
 @import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 
 /*
- * Identity: one calm field of colour, 3D worms as the heroes, one big yellow key per screen. Pretendard throughout,
- * extra-bold for headings. The neutral ramp is called "slate" for historical reasons; it is slightly green.
+ * Identity: the arena is the site. One green field, the darker green around it as the frame, plain bright worms,
+ * one yellow key per screen. Flat colours only: no gradients, glows or blurred shadows; thickness is a solid darker edge.
+ * The field and its frame look the same by day and night; only the pages and panels follow the theme.
  */
 @theme {
   --font-sans: 'Pretendard Variable', Pretendard, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
   --color-on-solid: #ffffff;
-  /* White in both themes ("white" is the surface colour and turns dark at night). */
+  /* White in both themes ("white" is the panel colour and turns dark at night). */
   --color-paper: #ffffff;
-  --color-toast: #17332a;
-  /* Poster colours: the same in both themes. */
-  --color-leaf: #17332a;
-  --color-moss: #24503f;
-  --color-cream: #fff4d6;
-  --color-sun: #ffc83d;
-  --color-coral: #ff7a5c;
-  --color-tomato: #e8452a;
-  --color-mint: #8ddcae;
-  --color-peach: #ffa94d;
+  --color-field: #17804f;
+  --color-field-2: #1f8f5a;
+  --color-bar: #0b5236;
+  --color-key: #ffc93c;
+  --color-toast: #14231b;
 
-  --color-hud: #ffffff;
   --color-white: #ffffff;
-  --color-slate-50: #f3f6f3;
-  --color-slate-100: #e9eeea;
-  --color-slate-200: #dbe2dc;
-  --color-slate-300: #bcc7bf;
-  --color-slate-400: #66736b;
-  --color-slate-500: #55625a;
-  --color-slate-600: #3f4d45;
-  --color-slate-700: #2c3a32;
+  --color-slate-50: #f1f4f2;
+  --color-slate-100: #e8edea;
+  --color-slate-200: #dbe2de;
+  --color-slate-300: #bcc7c1;
+  --color-slate-400: #66736c;
+  --color-slate-500: #55625b;
+  --color-slate-600: #3f4d46;
+  --color-slate-700: #2c3a33;
   --color-slate-800: #1f2d26;
-  --color-slate-900: #13211a;
-  --color-sky-50: #dff0e6;
+  --color-slate-900: #14231b;
+  --color-sky-50: #dcefe5;
   --color-sky-400: #3f9a72;
-  --color-sky-500: #1f7a55;
-  --color-sky-600: #1b5c43;
-  --color-sky-700: #154a36;
-  --color-sky-800: #0f3527;
+  --color-sky-500: #17804f;
+  --color-sky-600: #0b5236;
+  --color-sky-700: #0b5236;
+  --color-sky-800: #083b27;
   --color-teal-50: #d5f0dc;
   --color-teal-500: #2f9e62;
   --color-teal-600: #1f7d4b;
   --color-teal-700: #186339;
 }
 
-:root { --s1: #c98500; --s2: #2a78d6; --s3: #d63d86; --ink: #13211a; --ink-2: #3f4d45; --ink-3: #66736b; --grid: #dbe2dc; --axis: #bcc7bf; --ground: #1b5c43; color-scheme: light; }
+:root { --s1: #c98500; --s2: #2a78d6; --s3: #d63d86; --ink: #14231b; --ink-2: #3f4d46; --ink-3: #66736c; --grid: #dbe2de; --axis: #bcc7c1; color-scheme: light; }
 
-/* Night: the same classes on the deep-green ground, with sun yellow as the accent. */
+/* Night: the same classes on neutral dark panels; the accent is a light green. */
 [data-theme='night'] {
   color-scheme: dark;
   --s1: #c99000; --s2: #4a93ea; --s3: #e0509a;
-  --ink: #fff4d6; --ink-2: #cbdcc6; --ink-3: #93ad9c; --grid: #2b5142; --axis: #456c5b;
-  --color-on-solid: #17332a;
-  --color-toast: #fff4d6;
-  --color-hud: #0c1d17;
-  --color-white: #17332a;
-  --color-slate-50: #10261e;
-  --color-slate-100: #214437;
-  --color-slate-200: #2b5142;
-  --color-slate-300: #456c5b;
-  --color-slate-400: #93ad9c;
-  --color-slate-500: #a9c1ae;
-  --color-slate-600: #cbdcc6;
-  --color-slate-700: #e2ebd3;
-  --color-slate-800: #f6f1d8;
-  --color-slate-900: #fff8e4;
-  --color-sky-50: #3c4a24;
-  --color-sky-400: #ffd668;
-  --color-sky-500: #ffc83d;
-  --color-sky-600: #ffc83d;
-  --color-sky-700: #ffd668;
-  --color-sky-800: #ffe39a;
-  --color-teal-50: #1f5440;
-  --color-teal-500: #8ddcae;
-  --color-teal-600: #8ddcae;
-  --color-teal-700: #a5e8c0;
+  --ink: #f2f5f3; --ink-2: #c4cdc8; --ink-3: #94a099; --grid: #2d3632; --axis: #48534d;
+  --color-on-solid: #14231b;
+  --color-toast: #f2f5f3;
+  --color-white: #1c2320;
+  --color-slate-50: #121715;
+  --color-slate-100: #262e2a;
+  --color-slate-200: #323b37;
+  --color-slate-300: #4b5751;
+  --color-slate-400: #94a099;
+  --color-slate-500: #a9b4ae;
+  --color-slate-600: #c4cdc8;
+  --color-slate-700: #dbe1de;
+  --color-slate-800: #eaeeec;
+  --color-slate-900: #ffffff;
+  --color-sky-50: #1d3d2e;
+  --color-sky-400: #6fd9a3;
+  --color-sky-500: #4cc98a;
+  --color-sky-600: #6fd9a3;
+  --color-sky-700: #8fe5b9;
+  --color-sky-800: #b5f0d1;
+  --color-teal-50: #1d3d2e;
+  --color-teal-500: #6fd9a3;
+  --color-teal-600: #6fd9a3;
+  --color-teal-700: #8fe5b9;
   --color-violet-50: #38355a;
   --color-violet-700: #d3c5ff;
   --color-amber-50: #4a3d14;
-  --color-amber-600: #ffc83d;
+  --color-amber-600: #ffc93c;
   --color-amber-700: #ffd668;
   --color-rose-50: #58291f;
   --color-rose-500: #ff7a5c;
@@ -175,27 +169,19 @@ input:focus-visible {
 }
 
 .display { font-weight: 800; line-height: 1.14; letter-spacing: -.035em; }
-.ground { background: var(--ground); transition: background-color .5s; }
-.on-ground { --color-slate-900: #fff; --color-slate-600: #fff; --color-slate-100: rgb(0 0 0 / .2); --color-sky-600: #fff; --color-on-solid: #17332a; --focus: #ffc93c; }
+/* Everything lying on the field or its frame: white ink in both themes. */
+.on-bar { --color-slate-900: #fff; --color-slate-800: #fff; --color-slate-700: #fff; --color-slate-600: #e2efe8; --color-slate-500: #d3e6dc; --color-slate-400: #c3dbcf; --color-slate-100: #17804f; --color-slate-200: #17804f; --color-sky-500: #ffc93c; --color-sky-600: #fff; --color-sky-700: #ffc93c; --color-on-solid: #14231b; --focus: #ffc93c; }
 /* The one yellow key of a screen: it sits on a darker edge and goes down when pressed. */
 .key { background: #ffc93c; color: #17332a; box-shadow: 0 5px 0 #d39a10; transition: transform .1s, box-shadow .1s, background-color .15s; }
 .key:hover { background: #ffd35c; }
 .key:active { transform: translateY(4px); box-shadow: 0 1px 0 #d39a10; }
-.champion { opacity: 0; transform: translateX(5%) scale(.94); transition: opacity .25s, transform .5s cubic-bezier(.2, 1.3, .4, 1); }
-.champion-on { opacity: 1; transform: none; }
 .btn-solid { background: var(--color-sky-600); color: var(--color-on-solid); transition: transform .15s; }
 .btn-solid:hover { transform: translateY(-2px); }
 .btn-solid:active { transform: none; }
-.lift { transition: transform .18s; }
-.lift:hover { transform: translateY(-4px); }
 .pop { animation: pop .45s both cubic-bezier(.2, 1.4, .4, 1); }
-/* Bands travelling along a body: the worm crawls without moving. --band = one dash period. */
-.crawl { animation: crawl 1.6s linear infinite; }
-.crawl-slow { animation: crawl 3.2s linear infinite; }
 @keyframes pop { from { opacity: 0; transform: scale(.7); } }
-@keyframes crawl { to { stroke-dashoffset: calc(-1 * var(--band, 60)); } }
 @media (prefers-reduced-motion: reduce) {
-  .pop, .crawl, .crawl-slow { animation: none; }
-  .ground, .champion, .key { transition: none; }
-  .lift:hover, .btn-solid:hover { transform: none; }
+  .pop { animation: none; }
+  .key { transition: none; }
+  .btn-solid:hover { transform: none; }
 }

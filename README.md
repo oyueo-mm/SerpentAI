@@ -7,7 +7,7 @@
 ![React](https://img.shields.io/badge/React_19-20232A?logo=react&logoColor=61DAFB)
 ![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?logo=pytorch&logoColor=white)
 ![OpenCV](https://img.shields.io/badge/OpenCV-5C3EE8?logo=opencv&logoColor=white)
-[![License: MIT](https://img.shields.io/badge/License-MIT-e8452a)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-17804f)](LICENSE)
 
 ### [🎮 지금 플레이](https://oyueo-mm.github.io/SerpentAI/#play) &nbsp;·&nbsp; [👀 AI 관전](https://oyueo-mm.github.io/SerpentAI/#watch) &nbsp;·&nbsp; [🧬 연구소](https://oyueo-mm.github.io/SerpentAI/#evolution) &nbsp;·&nbsp; [🏆 토너먼트](https://oyueo-mm.github.io/SerpentAI/#tournament)
 
@@ -19,7 +19,7 @@
 
 **세 종목에서 각각 세계에서 가장 강한 지렁이 게임 AI를 만드는 것.** 잘하는 것이 서로 다르니 AI도 따로 키웁니다.
 
-<img src="docs/assets/champions.jpg" alt="왕관을 쓴 점수왕, 먹잇감을 에워싼 사냥꾼, 몸을 말고 쉬는 생존왕" width="100%">
+<img src="docs/assets/champions.jpg" alt="세 대표 AI의 성적: 점수왕 2,335, 사냥꾼 2.3마리, 생존왕 92%. 점수와 생존은 1위, 처치는 MPC를 추격 중" width="100%">
 
 | | 종목 | 대표 AI | 싸우는 방식 |
 |---|---|---|---|
@@ -29,8 +29,8 @@
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/assets/apex.gif" alt="점수왕 Apex가 대혼전 경기장에서 1위로 자라는 장면" width="100%"><br><sub><b>점수왕</b> · 주황색이 Apex입니다. 53초 만에 길이 2,144.</sub></td>
-<td width="50%" valign="top"><img src="docs/assets/survivor.gif" alt="생존왕이 새장 경기장에서 고리를 만들어 버티는 장면" width="100%"><br><sub><b>생존왕</b> · 가장 위험한 "새장"에서 고리를 만들어 버팁니다.</sub></td>
+<td width="50%" valign="top"><img src="docs/assets/hunter.gif" alt="사냥꾼이 대혼전 경기장에서 상대를 쓰러뜨리는 장면" width="100%"><br><sub><b>사냥꾼</b> · 빨간 지렁이가 상대의 앞길을 막습니다. 이 경기에서 84초 동안 22마리를 처치했습니다.</sub></td>
+<td width="50%" valign="top"><img src="docs/assets/survivor.gif" alt="생존왕이 새장 경기장에서 고리를 만들어 버티는 장면" width="100%"><br><sub><b>생존왕</b> · 하늘색 지렁이가 좁은 "새장"에서 고리를 만들어 버팁니다.</sub></td>
 </tr>
 </table>
 

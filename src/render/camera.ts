@@ -19,6 +19,9 @@ export const FREE_ZOOM_MAX = 6;
 
 const clamp = (v: number, lo: number, hi: number) => (v < lo ? lo : v > hi ? hi : v);
 
+/** Limits how far the view reaches past the arena (at most 30 % of its half size). */
+const keepInside = (c: number, half: number, world: number): number => (world < 1.4 * half ? c : clamp(c, 0.7 * half, world - 0.7 * half));
+
 export class CameraController {
   mode: CameraMode = 'follow';
   /** User zoom factor applied to the follow camera. */
@@ -58,6 +61,8 @@ export class CameraController {
       const base = cameraFor(frame, width, height, false);
       const hasFocus = frame.snakes.some((s) => s.id === frame.focusId && s.alive);
       cam = hasFocus ? { ...base, zoom: base.zoom * this.followFactor } : base;
+      // Near the wall the view stays mostly on the field; the head leaves the centre instead.
+      if (hasFocus) { cam.cx = keepInside(cam.cx, width / 2 / cam.zoom, frame.worldSize); cam.cy = keepInside(cam.cy, height / 2 / cam.zoom, frame.worldSize); }
     }
     this.last = cam;
     return cam;

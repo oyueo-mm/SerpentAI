@@ -49,12 +49,15 @@ export function botOrder(bots: Record<string, number>): string[] {
   return [...builtin, ...learned];
 }
 
+/** Champions keep their own colour everywhere (skins 0–2), the visitor is 3, everyone else shares the rest. */
+const OWN_SKIN: Record<string, number> = { apex: 0, 'apex-hunter': 1, 'apex-survivor': 2, human: 3 };
+
 /** Match config for the arena: in Play the human is snake 0; bots follow in policy order. */
 export function toMatchConfig(mode: 'play' | 'watch', a: ArenaSettings): MatchConfig {
   const agents: AgentSpec[] = [];
-  if (mode === 'play') agents.push({ policy: 'human', label: '나', skin: 0 });
+  if (mode === 'play') agents.push({ policy: 'human', label: '나', skin: OWN_SKIN.human });
   for (const id of botOrder(a.bots)) {
-    for (let i = 0; i < (a.bots[id] ?? 0); i++) agents.push({ policy: id, label: `${t.nick[id] ?? t.learner}${a.bots[id] > 1 ? ` ${i + 1}` : ''}`, skin: agents.length });
+    for (let i = 0; i < (a.bots[id] ?? 0); i++) agents.push({ policy: id, label: `${t.nick[id] ?? t.learner}${a.bots[id] > 1 ? ` ${i + 1}` : ''}`, skin: OWN_SKIN[id] ?? 4 + (agents.length % 12) });
   }
   return { seed: a.seed, agents, rules: { ...environment(a.env)?.rules, foodTarget: a.foodTarget }, decisionInterval: a.decisionInterval, actionDelay: a.actionDelay ?? 0, respawn: a.respawn, respawnDelay: 2, sensing: a.sensing ?? SENSING_DEFAULT };
 }

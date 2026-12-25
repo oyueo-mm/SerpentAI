@@ -42,7 +42,7 @@ export function App() {
 
   return (
     <div className="flex h-full flex-col bg-slate-50 text-slate-800">
-      <header className={`z-50 flex h-14 shrink-0 items-center gap-1 px-3 sm:gap-3 sm:px-5 ${mode === 'home' ? 'ground on-ground' : 'bg-white'}`}>
+      <header className="on-bar z-50 flex h-14 shrink-0 items-center gap-1 bg-bar px-3 sm:gap-3 sm:px-5">
         <a href="#home" onClick={() => go('home')} className="flex min-h-11 items-center gap-2 rounded-full pr-2" aria-label="SerpentAI" aria-current={mode === 'home' ? 'page' : undefined}>
           <Logo />
           <span className="display hidden text-xl text-slate-900 sm:inline">SerpentAI</span>

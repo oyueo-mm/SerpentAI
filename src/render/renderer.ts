@@ -45,8 +45,8 @@ export interface Theme {
    * (floor white, wall black, own body red, other bodies green, pellets blue, eyes yellow), no HUD.
    */
   label?: boolean;
-  /** Decorative extras (pellet glow, body highlight and bands, arena edge glow). Never on the vision target page. */
-  fancy?: boolean;
+  /** Site look: plain colours, bodies with a solid darker underside, champions with their own face. Never on the vision target page. */
+  flat?: boolean;
   labelInk?: string;
 }
 
@@ -156,7 +156,6 @@ export function render(ctx: CanvasRenderingContext2D, frame: Frame, cam: Camera,
   for (let gx = Math.ceil(vx0 / GRID_SPACING) * GRID_SPACING; gx <= vx1; gx += GRID_SPACING) { ctx.moveTo(toX(gx), toY(vy0)); ctx.lineTo(toX(gx), toY(vy1)); }
   for (let gy = Math.ceil(vy0 / GRID_SPACING) * GRID_SPACING; gy <= vy1; gy += GRID_SPACING) { ctx.moveTo(toX(vx0), toY(gy)); ctx.lineTo(toX(vx1), toY(gy)); }
   ctx.stroke();
-  if (T.fancy) { ctx.globalAlpha = 0.25; ctx.strokeStyle = T.wallEdge; ctx.lineWidth = Math.max(6, z * 22); ctx.strokeRect(ax0, ay0, ax1 - ax0, ay1 - ay0); ctx.globalAlpha = 1; }
   ctx.strokeStyle = T.wallEdge;
   ctx.lineWidth = Math.max(1.5, z * 4);
   ctx.strokeRect(ax0, ay0, ax1 - ax0, ay1 - ay0);
@@ -187,20 +186,6 @@ export function render(ctx: CanvasRenderingContext2D, frame: Frame, cam: Camera,
       p.moveTo(sx + r, sy);
       p.arc(sx, sy, r, 0, Math.PI * 2);
     }
-    if (T.fancy && o.quality!.glow) {
-      for (const grow of [1.7, 2.7]) {
-      const halo = T.pellets.map(() => new Path2D());
-      for (let i = 0; i < f.length; i += 5) {
-        const x = f[i], y = f[i + 1];
-        if (x < vx0 - margin || x > vx1 + margin || y < vy0 - margin || y > vy1 + margin) continue;
-        const sx = toX(x), sy = toY(y), r = Math.max(2.4, f[i + 2] * z * grow), p = halo[f[i + 4] % halo.length];
-        p.moveTo(sx + r, sy); p.arc(sx, sy, r, 0, Math.PI * 2);
-      }
-      ctx.globalAlpha = 0.13;
-      halo.forEach((p, k) => { ctx.fillStyle = T.pellets[k]; ctx.fill(p); });
-      }
-      ctx.globalAlpha = 1;
-    }
     paths.forEach((p, k) => { ctx.fillStyle = T.pellets[k]; ctx.fill(p); });
   }
   for (let i = 0; i < (batch ? 0 : f.length); i += 5) {
@@ -225,7 +210,7 @@ export function render(ctx: CanvasRenderingContext2D, frame: Frame, cam: Camera,
     drawSnake(ctx, s, T, z, toX, toY, s.id === frame.focusId, o.smooth === true, o.quality);
   }
   if (o.labels) {
-    ctx.font = '600 11px Inter, system-ui, sans-serif';
+    ctx.font = T.flat ? "700 13px 'Pretendard Variable', sans-serif" : '600 11px Inter, system-ui, sans-serif';
     ctx.textAlign = 'center';
     for (const s of order) {
       if (s.id === frame.focusId) continue;
@@ -258,6 +243,7 @@ function drawSnake(ctx: CanvasRenderingContext2D, s: SnakeFrame, T: Theme, z: nu
   const n = b.length / 2;
   if (n < 2) return;
   const width = 2 * s.radius * z * T.thickness;
+  if (T.flat) { drawFlatSnake(ctx, s, color, b, width, toX, toY, q); return; }
   const path = new Path2D();
   path.moveTo(toX(b[0]), toY(b[1]));
   for (let i = 1; i < n; i++) path.lineTo(toX(b[2 * i]), toY(b[2 * i + 1]));
@@ -286,26 +272,6 @@ function drawSnake(ctx: CanvasRenderingContext2D, s: SnakeFrame, T: Theme, z: nu
   ctx.strokeStyle = color;
   ctx.lineWidth = width;
   ctx.stroke(path);
-  if (T.fancy && q && q.level !== 'low' && width > 5) {
-    // Darker bands along the body (anchored at the head) and a soft highlight down the back.
-    ctx.lineCap = 'butt';
-    ctx.strokeStyle = shade(color, -0.28);
-    ctx.globalAlpha = 0.55;
-    ctx.lineWidth = width * 0.92;
-    ctx.setLineDash([width * 0.55, width * 1.1]);
-    let len = 0;
-    for (let i = 1; i < n; i++) len += Math.hypot(b[2 * i] - b[2 * i - 2], b[2 * i + 1] - b[2 * i - 1]);
-    ctx.lineDashOffset = (len * z) % (width * 1.65) * -1 + width * 1.1;
-    ctx.stroke(path);
-    ctx.setLineDash([]);
-    ctx.lineDashOffset = 0;
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = shade(color, 0.6);
-    ctx.globalAlpha = 0.3;
-    ctx.lineWidth = width * 0.3;
-    ctx.stroke(path);
-    ctx.globalAlpha = 1;
-  }
   // Eyes.
   const hx = toX(s.x), hy = toY(s.y), r = s.radius * z * T.thickness;
   const fx = Math.cos(s.heading), fy = Math.sin(s.heading), rx = -fy, ry = fx;
@@ -323,8 +289,67 @@ function drawSnake(ctx: CanvasRenderingContext2D, s: SnakeFrame, T: Theme, z: nu
   }
 }
 
+/**
+ * Flat body: one colour with a solid darker underside, like a tile seen slightly from above. It is laid down
+ * from tail to head in short pieces with a thin edge, so a coiled body reads as crossing over itself.
+ */
+function drawFlatSnake(ctx: CanvasRenderingContext2D, s: SnakeFrame, color: string, b: ArrayLike<number>, width: number, toX: (x: number) => number, toY: (y: number) => number, q?: RenderQuality): void {
+  const n = b.length / 2, dark = shade(color, -0.32), depth = width * 0.17, rich = (q?.outline ?? true) && width > 4;
+  const whole = new Path2D();
+  whole.moveTo(toX(b[0]), toY(b[1]));
+  for (let i = 1; i < n; i++) whole.lineTo(toX(b[2 * i]), toY(b[2 * i + 1]));
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  if (s.boosting) { ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)'; ctx.lineWidth = width * 1.5; ctx.stroke(whole); }
+  if (rich) { ctx.save(); ctx.translate(0, depth); ctx.strokeStyle = dark; ctx.lineWidth = width; ctx.stroke(whole); ctx.restore(); }
+  if (!rich) { ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke(whole); }
+  else {
+    const edge = Math.max(1, width * 0.07);
+    let i = 0;
+    while (i < n - 1) {
+      const from = i, piece = new Path2D();
+      let len = 0;
+      while (i < n - 1 && len < width * 1.5) { i++; len += Math.hypot(toX(b[2 * i]) - toX(b[2 * i - 2]), toY(b[2 * i + 1]) - toY(b[2 * i - 1])); }
+      const back = Math.max(0, from - 1);
+      piece.moveTo(toX(b[2 * back]), toY(b[2 * back + 1]));
+      for (let k = back + 1; k <= i; k++) piece.lineTo(toX(b[2 * k]), toY(b[2 * k + 1]));
+      if (from > 0) { ctx.lineCap = 'butt'; ctx.strokeStyle = dark; ctx.lineWidth = width + 2 * edge; ctx.stroke(piece); }
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke(piece);
+    }
+  }
+  drawFlatHead(ctx, s, color, dark, toX(s.x), toY(s.y), width / 2);
+}
+
+function drawFlatHead(ctx: CanvasRenderingContext2D, s: SnakeFrame, color: string, dark: string, x: number, y: number, r: number): void {
+  const R = r * 1.12, disc = (cx: number, cy: number, cr: number, fill: string) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(cx, cy, cr, 0, Math.PI * 2); ctx.fill(); };
+  ctx.save();
+  ctx.translate(x, y);
+  disc(0, 0, R, color);
+  ctx.rotate(s.heading);
+  for (const k of [-1, 1]) {
+    disc(R * 0.36, k * R * 0.46, R * 0.38, '#ffffff');
+    disc(R * 0.5, k * R * 0.44, R * 0.2, '#14231b');
+    if (s.policy === 'apex-survivor') { // relaxed: the lid covers the back half of the eye
+      ctx.fillStyle = dark; ctx.beginPath(); ctx.arc(R * 0.36, k * R * 0.46, R * 0.4, Math.PI * 0.5, Math.PI * 1.5); ctx.fill();
+    }
+  }
+  if (s.policy === 'apex-hunter') { // angry brows meeting at the front
+    ctx.strokeStyle = '#5a130a'; ctx.lineWidth = R * 0.2; ctx.lineCap = 'round'; ctx.beginPath();
+    for (const k of [-1, 1]) { ctx.moveTo(-R * 0.02, k * R * 0.82); ctx.lineTo(R * 0.5, k * R * 0.14); }
+    ctx.stroke();
+  }
+  if (s.policy === 'apex') { // crown on the back of the head
+    ctx.fillStyle = '#e5482d'; ctx.beginPath();
+    const c: [number, number][] = [[-0.12, -0.62], [-0.12, 0.62], [-0.98, 0.78], [-0.6, 0.34], [-1.12, 0], [-0.6, -0.34], [-0.98, -0.78]];
+    c.forEach(([cx, cy], i) => (i ? ctx.lineTo(cx * R, cy * R) : ctx.moveTo(cx * R, cy * R)));
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+
 /** Neutral overlay ink that reads on the theme's floor. */
-const debugInk = (T: Theme, a: number) => (T.fancy ? `rgba(226, 232, 240, ${a})` : `rgba(15, 23, 42, ${a})`);
+const debugInk = (T: Theme, a: number) => (T.flat ? `rgba(226, 232, 240, ${a})` : `rgba(15, 23, 42, ${a})`);
 
 function drawDebug(ctx: CanvasRenderingContext2D, frame: Frame, o: RenderOptions, z: number, toX: (x: number) => number, toY: (y: number) => number): void {
   const d = o.debug;
@@ -420,7 +445,7 @@ function drawDebug(ctx: CanvasRenderingContext2D, frame: Frame, o: RenderOptions
       // Every candidate the MPC evaluated: grey = rejected, red = predicted collision, blue = chosen.
       dec.mpc.candidates.forEach((c, i) => {
         if (i === dec.mpc!.best) return;
-        ctx.strokeStyle = c.hit ? 'rgba(220, 38, 38, 0.55)' : o.theme.fancy ? 'rgba(141, 220, 174, 0.7)' : 'rgba(100, 116, 139, 0.35)';
+        ctx.strokeStyle = c.hit ? 'rgba(220, 38, 38, 0.55)' : o.theme.flat ? 'rgba(255, 255, 255, 0.45)' : 'rgba(100, 116, 139, 0.35)';
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(toX(c.path[0][0]), toY(c.path[0][1]));
@@ -432,9 +457,9 @@ function drawDebug(ctx: CanvasRenderingContext2D, frame: Frame, o: RenderOptions
         }
       });
       const best = dec.mpc.candidates[dec.mpc.best];
-      const pick = o.theme.fancy ? '#ffc83d' : '#2563eb';
+      const pick = o.theme.flat ? '#ffc93c' : '#2563eb';
       ctx.strokeStyle = pick;
-      ctx.lineWidth = o.theme.fancy ? 4 : 3;
+      ctx.lineWidth = o.theme.flat ? 4 : 3;
       ctx.beginPath();
       ctx.moveTo(toX(best.path[0][0]), toY(best.path[0][1]));
       for (const [x, y] of best.path) ctx.lineTo(toX(x), toY(y));
@@ -536,10 +561,13 @@ function drawHud(ctx: CanvasRenderingContext2D, frame: Frame, T: Theme, height: 
   const s = frame.snakes.find((x) => x.id === frame.focusId);
   if (!s) return;
   const x = HUD.margin, y = height - HUD.margin - HUD.barH;
-  ctx.fillStyle = T.hudTrack;
-  ctx.fillRect(x, y, HUD.barW, HUD.barH);
-  ctx.fillStyle = T.hudFill;
-  ctx.fillRect(x, y, HUD.barW * gaugeFraction(s.alive ? s.length : 120), HUD.barH);
+  const bar = (w: number, fill: string) => {
+    ctx.fillStyle = fill;
+    if (!T.flat) { ctx.fillRect(x, y, w, HUD.barH); return; }
+    ctx.beginPath(); ctx.roundRect(x, y, Math.max(HUD.barH, w), HUD.barH, HUD.barH / 2); ctx.fill();
+  };
+  bar(HUD.barW, T.hudTrack);
+  bar(HUD.barW * gaugeFraction(s.alive ? s.length : 120), T.hudFill);
   ctx.fillStyle = s.alive && s.length > frame.boostMinLength ? T.hudBoostOn : T.hudBoostOff;
   ctx.beginPath();
   ctx.arc(x + HUD.barW + 14, y + HUD.barH / 2, HUD.dotR, 0, Math.PI * 2);

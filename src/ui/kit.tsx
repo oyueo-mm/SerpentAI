@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { t } from '../i18n';
+import { Face } from './Face';
 
-export function Logo({ size = 36 }: { size?: number }) {
-  return <img src={`${import.meta.env.BASE_URL}art/face-hunt.webp`} alt="" width={size} height={size} />;
+export function Logo({ size = 34 }: { size?: number }) {
+  return <Face id="score" size={size} />;
 }
 
 export function LevelDots({ level }: { level: number }) {

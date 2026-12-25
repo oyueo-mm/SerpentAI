@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { MlpModelFile } from '../policy/mlp';
 import { Card, CiBars, Missing, Page, Table, fmtCI, useJson, type Interval } from './charts';
+import { Face, type ChampionId } from './Face';
 import { LevelDots } from './kit';
 import { ENVIRONMENTS } from './environments';
 import { Badge } from './kit';
@@ -11,10 +12,10 @@ interface Step { role: Role; gen: number; accepted: boolean; gain: number; lo: n
 export interface EvolutionData { seeds: [number, number]; seconds: number; rows: Row[]; log: Step[] }
 type Role = 'survivor' | 'scorer' | 'hunter';
 
-const ROLES: { id: Role; name: string; goal: string; field: string; face: string }[] = [
-  { id: 'survivor', name: '생존 부문', goal: '끝까지 살아남기', field: '#5a2f73', face: 'survive' },
-  { id: 'scorer', name: '점수 부문', goal: '가장 크게 자라기', field: '#1b5c43', face: 'score' },
-  { id: 'hunter', name: '처치 부문', goal: '가장 많이 쓰러뜨리기', field: '#22387d', face: 'hunt' },
+const ROLES: { id: Role; name: string; goal: string; face: ChampionId }[] = [
+  { id: 'survivor', name: '생존 부문', goal: '끝까지 살아남기', face: 'survive' },
+  { id: 'scorer', name: '점수 부문', goal: '가장 크게 자라기', face: 'score' },
+  { id: 'hunter', name: '처치 부문', goal: '가장 많이 쓰러뜨리기', face: 'hunt' },
 ];
 const ENV_NAMES: Record<string, { name: string; desc: string }> = {
   mixed: { name: '기본 경기장', desc: '여러 AI 11마리' }, swarm: { name: '대혼전', desc: '약한 AI 16마리' }, pack: { name: '사냥꾼 무리', desc: '사냥꾼 5, 공격형 3' }, duel: { name: '1 대 1 결투', desc: '좁은 링에 사냥꾼 하나' },
@@ -58,8 +59,8 @@ export function EvolutionView({ models }: { models: MlpModelFile[] }) {
             {ROLES.map((r) => {
               const steps = data.log.filter((s) => s.role === r.id);
               return (
-                <section key={r.id} className="relative rounded-3xl p-6 text-paper" style={{ background: r.field }} data-testid={`role-${r.id}`}>
-                  <img src={`${import.meta.env.BASE_URL}art/face-${r.face}.webp`} alt="" width={300} height={300} className="absolute right-4 top-3 h-24 w-24" />
+                <section key={r.id} className="relative rounded-3xl bg-bar p-6 text-paper" data-testid={`role-${r.id}`}>
+                  <Face id={r.face} size={64} className="absolute right-5 top-5" />
                   <h3 className="display text-3xl">{r.name}</h3>
                   <p className="mt-1 text-base font-medium">{r.goal}</p>
                   <p className="my-4 text-sm"><b className="display text-3xl tabular-nums">{steps.filter((s) => s.accepted).length}</b>번 교체 / {steps.length}번 도전 · {steps.reduce((a, s) => a + s.games, 0).toLocaleString()}판</p>

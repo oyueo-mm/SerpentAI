@@ -10,11 +10,10 @@ import type { Camera } from '../render/renderer';
 import { GameCanvas } from './GameCanvas';
 import { Icon, IconButton, downloadText, formatTime } from './kit';
 import { SettingsPanel } from './SettingsPanel';
-import { DAY_THEME, NIGHT_THEME } from '../render/themes';
+import { FIELD_THEME } from '../render/themes';
 import { EnvironmentPicker } from './EnvironmentPicker';
 import { environment, type Environment } from './environments';
 import { Minimap, TopList } from './Hud';
-import { useTheme } from './theme';
 import { DEFAULT_UI, defaultArena, toMatchConfig, type ArenaSettings, type UiSettings } from './settings';
 import { SpeedControl } from './SpeedControl';
 import { TouchControls } from './TouchControls';
@@ -61,7 +60,7 @@ export function Arena({ mode, models, active, launch }: Props) {
   const autoQ = useRef(new AutoQuality(autoLvl));
   const level: QualityLevel = qualitySetting === 'auto' ? autoLvl : qualitySetting;
   const changeQuality = (q: QualitySetting) => { setQualitySetting(q); saveQualitySetting(q); };
-  const theme = useTheme() === 'night' ? NIGHT_THEME : DAY_THEME;
+  const theme = FIELD_THEME;
   const learnedIds = models.map((m) => m.id);
   const [arena, setArena] = useState<ArenaSettings>(() => defaultArena(mode, learnedIds));
   const [applied, setApplied] = useState<ArenaSettings>(arena);
@@ -207,30 +206,30 @@ export function Arena({ mode, models, active, launch }: Props) {
               {camMode === 'free' ? t.camera.freeHint : t.camera.overviewHint}
             </div>
           )}
-          <div className="pointer-events-none absolute left-3 top-3 flex flex-col items-start gap-2" data-testid="hud">
+          <div className="on-bar pointer-events-none absolute left-3 top-3 flex flex-col items-start gap-2" data-testid="hud">
             <div className="flex gap-2">
               {mode === 'play' && me && (
-                <div className="flex items-baseline gap-3 rounded-3xl bg-hud/85 px-5 py-2.5 text-sm">
+                <div className="flex items-baseline gap-3 rounded-3xl bg-bar px-5 py-2.5 text-sm">
                   <span className="display text-4xl leading-none tabular-nums text-slate-900" data-testid="my-length" aria-label={t.hud.length}>{me.alive ? me.length.toFixed(0) : 0}</span>
                   {me.alive && rank > 0 && <span className="text-slate-500">{t.hud.rank} <b className="tabular-nums text-slate-800">{rank}</b></span>}
                   <span className="text-slate-500">{t.hud.kills} <b className="tabular-nums text-slate-800">{me.kills}</b></span>
                 </div>
               )}
-              <div className="flex items-center rounded-3xl bg-hud/85 px-4 py-2 text-sm font-semibold tabular-nums text-slate-700" data-testid="sim-time">{formatTime(sim.ui.time)}</div>
+              <div className="flex items-center rounded-3xl bg-bar px-4 py-2 text-sm font-semibold tabular-nums text-slate-700" data-testid="sim-time">{formatTime(sim.ui.time)}</div>
             </div>
             {!ui.rightOpen && <span className="hidden sm:block"><TopList leaders={sim.ui.leaders} focusId={mode === 'play' ? 0 : inspectId} onSelect={mode === 'watch' ? setInspectId : undefined} /></span>}
           </div>
           {!(mode === 'play' && help && !coarse) && <div className="pointer-events-none absolute right-3 top-3"><Minimap frame={sim.frame} theme={theme} /></div>}
-          {toast && !humanDead && <div key={toast.at} className="pop pointer-events-none absolute inset-x-0 top-1/4 text-center display text-6xl text-sky-600" role="status" data-testid="kill-toast">{t.hud.killToast(toast.n)}</div>}
+          {toast && !humanDead && <div key={toast.at} className="pop pointer-events-none absolute inset-x-0 top-1/4 text-center display text-7xl text-key" role="status" data-testid="kill-toast">{t.hud.killToast(toast.n)}</div>}
           {mode === 'play' && help && !coarse && (
-            <div className="absolute right-3 top-3 max-w-xs space-y-1 rounded-3xl bg-hud/85 p-5 text-sm text-slate-600" data-testid="controls-help">
+            <div className="on-bar absolute right-3 top-3 max-w-xs space-y-1 rounded-3xl bg-bar p-5 text-sm text-slate-600" data-testid="controls-help">
               <div className="mb-1 flex items-center justify-between"><span className="font-semibold text-slate-800">{t.controls.title}</span><button type="button" onClick={() => setHelp(false)} className="text-slate-400 hover:text-slate-700" aria-label={t.common.close}>{Icon.close}</button></div>
               <p>{t.controls.mouse}</p><p>{t.controls.keys}</p><p>{t.controls.pause}</p><p>{t.controls.camera}</p>
             </div>
           )}
           {humanDead && (
-            <div className="absolute inset-0 z-10 flex items-center justify-center bg-slate-50/70" data-testid="death-overlay">
-              <div className="pop w-[min(24rem,92vw)] rounded-3xl bg-paper p-8 text-center text-leaf">
+            <div className="absolute inset-0 z-10 flex items-center justify-center bg-bar/70" data-testid="death-overlay">
+              <div className="pop w-[min(24rem,92vw)] rounded-3xl bg-paper p-8 text-center text-[#14231b]">
                 <div className="text-base font-bold">{t.hud.dead}</div>
                 <div className="mt-1 display text-8xl tabular-nums" data-testid="final-length">{life.peak.toFixed(0)}</div>
                 <div className={`mt-1 text-sm font-bold ${life.record ? 'text-[#a8280f]' : ''}`}>{life.record ? t.hud.newBest : `${t.hud.best} ${best.toFixed(0)}`}</div>
@@ -239,7 +238,7 @@ export function Arena({ mode, models, active, launch }: Props) {
                   <span>{t.hud.lived} <b className="tabular-nums">{formatTime(life.time)}</b></span>
                 </div>
                 <button type="button" onClick={() => restart(1)} data-testid="respawn" className="key mt-6 h-14 w-full rounded-2xl text-lg font-extrabold">{t.hud.respawn}</button>
-                <button type="button" onClick={() => setPicker(true)} className="mt-3 h-11 w-full rounded-2xl text-base font-bold hover:bg-leaf/10">{t.env.other}</button>
+                <button type="button" onClick={() => setPicker(true)} className="mt-3 h-11 w-full rounded-2xl text-base font-bold hover:bg-black/5">{t.env.other}</button>
               </div>
             </div>
           )}

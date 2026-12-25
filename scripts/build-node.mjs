@@ -10,5 +10,6 @@ await Promise.all([
   build({ ...common, entryPoints: ['src/cli/lab.ts'], outfile: 'dist-node/lab.mjs' }),
   build({ ...common, entryPoints: ['src/cli/evolve.ts'], outfile: 'dist-node/evolve.mjs' }),
   build({ ...common, entryPoints: ['src/cli/online.ts'], outfile: 'dist-node/online.mjs' }),
+  build({ ...common, entryPoints: ['src/cli/clips.ts'], outfile: 'dist-node/clips.mjs' }),
 ]);
-console.log('built rl/bridge/dist/bridge.mjs and dist-node/{tournament,benchmark,golden,lab,evolve,online}.mjs');
+console.log('built rl/bridge/dist/bridge.mjs and dist-node/{tournament,benchmark,golden,lab,evolve,online,clips}.mjs');

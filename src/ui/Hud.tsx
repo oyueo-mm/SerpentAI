@@ -18,7 +18,7 @@ export function Minimap({ frame, theme }: { frame: MutableRefObject<Frame | null
       for (const s of f.snakes) {
         if (!s.alive) continue;
         const me = s.id === f.focusId, b = s.body, step = Math.max(2, 2 * Math.floor(b.length / 80));
-        ctx.globalAlpha = me ? 1 : 0.6;
+        ctx.globalAlpha = me ? 1 : 0.75;
         ctx.strokeStyle = theme.snakes[s.skin % theme.snakes.length];
         ctx.lineWidth = Math.max(me ? 4 : 2.5, 2 * s.radius * k);
         ctx.beginPath(); ctx.moveTo(b[0] * k, b[1] * k);
@@ -33,7 +33,7 @@ export function Minimap({ frame, theme }: { frame: MutableRefObject<Frame | null
     draw();
     return () => clearInterval(id);
   }, [frame, theme]);
-  return <canvas ref={ref} width={240} height={240} className="h-20 w-20 rounded-3xl bg-hud/85 sm:h-[120px] sm:w-[120px]" role="img" aria-label={t.hud.map} data-testid="minimap" />;
+  return <canvas ref={ref} width={240} height={240} className="h-20 w-20 rounded-3xl bg-bar sm:h-[120px] sm:w-[120px]" role="img" aria-label={t.hud.map} data-testid="minimap" />;
 }
 
 /** Top five, plus the followed snake when it ranks lower. */
@@ -42,12 +42,12 @@ export function TopList({ leaders, focusId, onSelect }: { leaders: LeaderRow[]; 
   if (!rows.length) return null;
   const top = Math.max(1, leaders[0].length);
   return (
-    <ol className="w-52 space-y-0.5 rounded-3xl bg-hud/85 p-2 text-[13px]" aria-label={t.leaders.title} data-testid="hud-top">
+    <ol className="w-52 space-y-0.5 rounded-3xl bg-bar p-2 text-[13px]" aria-label={t.leaders.title} data-testid="hud-top">
       {rows.map((r) => (
         <li key={r.id}>
           <button type="button" disabled={!onSelect} onClick={() => onSelect?.(r.id)}
             className={`relative flex w-full items-center gap-1.5 overflow-hidden rounded-full px-2.5 py-1 text-left ${onSelect ? 'pointer-events-auto' : ''} ${r.id === focusId ? 'font-bold text-sky-700' : 'text-slate-600'} ${r.alive ? '' : 'opacity-50'}`}>
-            <span className="absolute inset-y-0 left-0 rounded-full bg-sky-500/20 transition-[width] duration-300" style={{ width: `${r.alive ? (100 * r.length) / top : 0}%` }} />
+            <span className="absolute inset-y-0 left-0 rounded-full bg-field transition-[width] duration-300" style={{ width: `${r.alive ? (100 * r.length) / top : 0}%` }} />
             <span className="relative w-4 tabular-nums text-slate-400">{r.rank}</span>
             <span className="relative flex-1 truncate">{r.label}</span>
             <span className="relative tabular-nums">{r.alive ? r.length.toFixed(0) : '–'}</span>

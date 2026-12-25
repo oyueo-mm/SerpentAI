@@ -27,40 +27,21 @@ export const SHIFT_THEME: Theme = {
   shadow: true,
 };
 
-const CANDY = ['#ff7a5c', '#ffc83d', '#6cc7f5', '#ff9ec7', '#8ddcae', '#ffa94d', '#c3a6ff', '#fff4d6', '#ff5d73', '#b6e05a', '#4fd1c5', '#f58ae0', '#ffdf80', '#7fa8ff', '#e0b088', '#5fe08a'];
-const PAINT = ['#e8452a', '#1f7d4b', '#2f6fd0', '#d63d86', '#e07b00', '#7a4fd0', '#0f8a8a', '#a8322a', '#5d8a12', '#b8501a', '#3a4fb8', '#b03aa8', '#17332a', '#c79200', '#8a5a34', '#127a9c'];
-
-/** Site look after dark: a deep-green garden with candy-coloured worms. */
-export const NIGHT_THEME: Theme = {
+/** The site look, by day and by night: one green field, plain bright worms. Skins 0–2 belong to the champions, 3 to the visitor. */
+export const FIELD_THEME: Theme = {
   ...DEFAULT_THEME,
-  background: '#17332a',
-  grid: '#1f4236',
-  wall: '#0c1d17',
-  wallEdge: '#ffc83d',
-  labelInk: 'rgba(255, 244, 214, 0.8)',
-  hudTrack: '#2b5142',
-  hudFill: '#ffc83d',
-  hudBoostOn: '#8ddcae',
-  hudBoostOff: '#456c5b',
-  fancy: true,
-  snakes: CANDY,
-  pellets: ['#ffc83d', '#ff7a5c', '#8ddcae', '#6cc7f5', '#ff9ec7', '#fff4d6', '#ffa94d', '#c3a6ff'],
-};
-
-/** Site look by day: painted worms on cream paper. */
-export const DAY_THEME: Theme = {
-  ...DEFAULT_THEME,
-  background: '#eef3ee',
-  grid: '#dfe8e0',
-  wall: '#1b5c43',
-  wallEdge: '#e8452a',
-  labelInk: 'rgba(23, 51, 42, 0.75)',
-  hudTrack: '#dbe2dc',
-  hudFill: '#1b7a52',
-  hudBoostOn: '#1f7d4b',
-  hudBoostOff: '#bcc7bf',
-  snakes: PAINT,
-  pellets: ['#e8452a', '#e07b00', '#1f7d4b', '#2f6fd0', '#d63d86', '#7a4fd0', '#0f8a8a', '#c79200'],
+  background: '#17804f',
+  grid: '#1b8855',
+  wall: '#0b5236',
+  wallEdge: '#0b5236',
+  labelInk: 'rgba(255, 255, 255, 0.85)',
+  hudTrack: '#083f29',
+  hudFill: '#ffc93c',
+  hudBoostOn: '#ffffff',
+  hudBoostOff: '#083f29',
+  flat: true,
+  snakes: ['#ffc93c', '#ff6242', '#6fd0ff', '#ffffff', '#ff9ac4', '#b89cff', '#ffa63d', '#c5ee58', '#ff7d92', '#8fe3d6', '#d9b48a', '#f3a6ff', '#9db8ff', '#ffe48a', '#ffb3a1', '#cfd8e6'],
+  pellets: ['#ffe8a3', '#ffffff', '#ffc7b8', '#c9f0ff'],
 };
 
 /** Diagnostic variant: the shifted colours with physical body thickness and no shadow. */
@@ -87,7 +68,7 @@ export function randomTheme(seed: number): Theme {
 export function themeFromParam(p: string | null): Theme {
   if (!p || p === 'default') return DEFAULT_THEME;
   if (p === 'shift') return SHIFT_THEME;
-  if (p === 'night') return NIGHT_THEME;
+  if (p === 'field') return FIELD_THEME;
   if (p === 'shift-thin') return SHIFT_THIN_THEME;
   const m = /^rand:(\d+)$/.exec(p);
   if (m) return randomTheme(Number(m[1]));
