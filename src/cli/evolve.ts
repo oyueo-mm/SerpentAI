@@ -1,5 +1,6 @@
 // Self-improvement league: three specialised Apex planners evolve against each other in extreme environments.
 //   node dist-node/evolve.mjs evolve --minutes 60 --out rl/runs/league.json      keeps going from --out if it exists
+//   node dist-node/evolve.mjs gradient --minutes 60 --out rl/runs/league.json    same league, all weights at once
 //   node dist-node/evolve.mjs eval --league rl/runs/league.json --episodes 24 --seed 7000000 --out report.json
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
@@ -51,6 +52,13 @@ const WAKE: Partial<ApexParams> = { bounty: 60, wHunt: 20, wFar: 0.05, lead: 10,
 /** Search widths a mutation may pick. */
 const BUDGETS = [{ beam: 36, leaves: 14 }, { beam: 48, leaves: 48 }, { beam: 60, leaves: 24 }];
 
+/** Keeps weights inside the range where the planner's formulas make sense. */
+function clamp(q: Genome): Genome {
+  q.contested = Math.min(1, q.contested); q.hostile = Math.min(0.9, q.hostile); q.margin = Math.min(40, q.margin);
+  q.fieldLen = Math.max(20, q.fieldLen); q.farLen = Math.max(40, q.farLen); q.foodTau = Math.max(0.3, q.foodTau); q.riskTau = Math.max(0.2, q.riskTau);
+  return q;
+}
+
 /** Changes a few weights by a random factor; now and then switches a term on or off, or crosses in another champion. */
 function mutate(p: Genome, sigma: number, rng: Rng, others: Genome[]): Genome {
   const q = { ...p };
@@ -61,9 +69,7 @@ function mutate(p: Genome, sigma: number, rng: Rng, others: Genome[]): Genome {
     else q[k] *= Math.exp(sigma * rng.normal());
   }
   if (rng.next() < 0.2) q.budget = { ...DEFAULT_BUDGET, ...BUDGETS[Math.floor(rng.next() * BUDGETS.length)] };
-  q.contested = Math.min(1, q.contested); q.hostile = Math.min(0.9, q.hostile); q.margin = Math.min(40, q.margin);
-  q.fieldLen = Math.max(20, q.fieldLen); q.farLen = Math.max(40, q.farLen); q.foodTau = Math.max(0.3, q.foodTau); q.riskTau = Math.max(0.2, q.riskTau);
-  return q;
+  return clamp(q);
 }
 
 /** Paired gain of candidate `a` over `b` on the same environments and seeds. */
@@ -120,6 +126,60 @@ async function evolve(pool: Pool): Promise<void> {
   }
 }
 
+/** Moves every weight at once: by a factor, or by a multiple of WAKE for terms that are switched off. */
+function shift(p: Genome, d: number[]): Genome {
+  const q = { ...p };
+  KEYS.forEach((k, i) => { q[k] = p[k] === 0 ? Math.max(0, (WAKE[k] ?? 0) * d[i]) : p[k] * Math.exp(d[i]); });
+  return clamp(q);
+}
+
+/**
+ * Estimates which way each weight should move from all games together: mirrored pairs (+d, -d) on the same seed and
+ * environment, then a step along the estimate. Two step lengths are screened; the better one is confirmed on fresh seeds.
+ */
+async function gradient(pool: Pool): Promise<void> {
+  const out = arg('out', 'league.json')!, until = Date.now() + Number(arg('minutes', '30')) * 60e3, pairs = Number(arg('pairs', '400')), sigma = Number(arg('sigma', '0.3'));
+  const st = JSON.parse(readFileSync(out, 'utf8')) as State, order = arg('roles', 'hunter,survivor,scorer')!.split(',') as Role[];
+  for (let turn = 0; Date.now() < until; turn++) {
+    const role = order[turn % order.length], champ = st.league[role], { envs, seconds } = TRAINING[role], steps = seconds * 10, f = FITNESS[role];
+    const rng = Rng.derive(st.seed, 1000 + st.gen), league = st.league;
+    let seed = st.seed + st.gen * 1000, games = 0;
+    const run = (jobs: Job[]) => { games += jobs.length; return pool.run(jobs); };
+    const eps = Array.from({ length: pairs }, () => KEYS.map(() => rng.normal()));
+    const jobs = eps.flatMap((e, i) => [1, -1].map((s, j): Job => ({ key: 2 * i + j, env: envs[i % envs.length], seed: seed + i, steps, league, params: shift(champ, e.map((x) => x * s * sigma)) })));
+    seed += pairs;
+    const val = new Map((await run(jobs)).map((d) => [d.key, f(d.info)]));
+    const diff = eps.map((_, i) => val.get(2 * i)! - val.get(2 * i + 1)!);
+    const z = KEYS.map((_, k) => { const c = meanCI(diff.map((d, i) => d * eps[i][k])); return c.mean / Math.max(1e-9, (c.hi - c.lo) / 3.92); });
+    // Weak evidence stays put; the rest moves in proportion to its evidence.
+    const dir = z.map((v) => Math.sign(v) * Math.max(0, Math.abs(v) - 0.7)), norm = Math.hypot(...dir) || 1;
+    console.log(`  ${role} evidence: ${KEYS.map((k, i) => [k, z[i]] as const).filter(([, v]) => Math.abs(v) > 1.5).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(', ')}`);
+    const cands = [champ, ...[0.7, 1.5].map((len) => shift(champ, dir.map((v) => (v / norm) * len)))];
+    const play = (keys: number[], perEnv: number) => {
+      const js: Job[] = [];
+      for (let e = 0; e < perEnv; e++, seed++) for (const env of envs) for (const key of keys) js.push({ key, env, seed, steps, league, params: cands[key] });
+      return run(js);
+    };
+    const screen = await play([0, 1, 2], 8), best = paired(screen, role, 2, 0).mean > paired(screen, role, 1, 0).mean ? 2 : 1;
+    let g = paired(screen, role, best, 0), ok = false;
+    if (g.mean > 0) {
+      let res: Done[] = [];
+      for (let k = 0; k < 3; k++) {
+        res = res.concat(await play([0, best], 14));
+        g = paired(res, role, best, 0);
+        const half = ((g.hi - g.lo) / 2) * 1.2;
+        ok = g.mean - half > 0;
+        if (ok || g.mean < 0.25 * half) break;
+      }
+    }
+    if (ok) { st.past.push(structuredClone(st.league)); st.league[role] = cands[best]; }
+    st.log.push({ role, gen: st.gen, accepted: ok, gain: g.mean, lo: g.lo, games, params: ok ? st.league[role] : undefined });
+    st.gen++;
+    writeFileSync(out, JSON.stringify(st, null, 1));
+    console.log(`gen ${st.gen - 1} ${role.padEnd(8)} ${ok ? 'ACCEPT' : 'keep  '} gain ${g.mean.toFixed(3)} [${g.lo.toFixed(3)}, ${g.hi.toFixed(3)}] n=${g.n} games ${games} (gradient, step ${best})`);
+  }
+}
+
 async function evaluate(pool: Pool): Promise<void> {
   const file = arg('league'), n = Number(arg('episodes', '16')), seed = Number(arg('seed', '7000000')), steps = Math.round(Number(arg('seconds', '120')) * 10);
   const base = file ? (JSON.parse(readFileSync(file, 'utf8')) as State).league : { ...SEED_ROLES }, league = Object.fromEntries(ROLES.map((r) => [r, { ...DEFAULT_APEX, ...base[r] }])) as League, envs = (arg('envs') ?? Object.keys(GAUNTLET).join(',')).split(',');
@@ -152,7 +212,7 @@ function publish(): void {
 if (isMainThread && process.argv[2] === 'export') publish();
 else if (isMainThread) {
   const pool = new Pool();
-  await (process.argv[2] === 'evolve' ? evolve(pool) : evaluate(pool));
+  await (process.argv[2] === 'evolve' ? evolve(pool) : process.argv[2] === 'gradient' ? gradient(pool) : evaluate(pool));
   pool.close();
 } else {
   const models = loadModelDir((workerData as { models: string }).models);
